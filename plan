@@ -1,0 +1,1741 @@
+# Symphony Sim — Complete DSIM Retrofit Plan
+
+## 1. Product vision
+
+**Symphony Sim will be a comprehensive FIRST Tech Challenge simulation platform where teams can build, configure, operate, compete with and analyze virtual robots.**
+
+The goal is to recreate the experience of participating in an FTC match, from preparing a robot in the pits to operating the Driver Station, competing on the field and reviewing the final score.
+
+Symphony Sim will build on DSIM's existing simulation engine, multiplayer infrastructure and season support while introducing a completely redesigned interface and substantially deeper robotics simulation.
+
+### Core product pillars
+
+| Pillar | Objective |
+|---|---|
+| Simulation | Realistic robot behavior, mechanisms, electronics and sensors |
+| Competition | An immersive competition broadcast experience |
+| Engineering | Configurable hardware and autonomous routines |
+| Training | Measurable improvement through practice and analysis |
+| Accessibility | Immediate play for beginners and advanced tools for experienced teams |
+| Authenticity | Documented manufacturer robots and rules-based scoring |
+
+### Proposed platform support
+
+- Web browser
+- Windows, macOS and Linux desktop applications
+- Offline practice
+- Online multiplayer
+- LAN-hosted competitions
+- Mobile and tablet controls
+- Keyboard, mouse and dual-gamepad support
+
+---
+
+## 2. Existing DSIM foundation
+
+The current repository already contains a substantial amount of reusable functionality.
+
+| Existing system | Current implementation | Symphony Sim decision |
+|---|---|---|
+| Frontend | React, TypeScript, Vite | Retain and redesign |
+| 2D simulation | Canvas and Rapier | Retain and improve |
+| 3D simulation | Three.js and deterministic Rapier 3D | Retain for BIOBUZZ |
+| Multiplayer | Authoritative Node.js WebSocket server | Extend |
+| Accounts | PostgreSQL and authentication | Retain architecture |
+| Ranked matches | Glicko-2 | Expand competitive experience |
+| Replays | Deterministic input recording and video export | Expand into analysis tools |
+| Robot builder | Configurable robot specifications | Replace interface and expand capabilities |
+| Controls | Rebindable keyboard, touch and gamepad | Extend into Driver Station |
+| Autonomous | Limited DECODE path imports | Develop a cross-season autonomous system |
+| Scoring | Separate season-specific implementations | Unify reporting and improve adjudication |
+| Desktop | Electron | Rebrand and isolate distribution |
+| StarterBots | One generic BIOBUZZ starter | Replace with manufacturer catalog |
+
+### Season support
+
+| Season | 2D | 3D | Symphony Sim support |
+|---|---|---|---|
+| DECODE | Yes | — | Full retrofit |
+| Chain Reaction | Yes | — | Full retrofit |
+| BIOBUZZ | Yes | Yes | Full retrofit |
+| Future seasons | Required | Optional | Modular season architecture |
+
+The shared simulation will remain deterministic at 60 simulation ticks per second. New hardware systems will work across all three seasons.
+
+### Working assumptions
+
+- Symphony Sim is an independent, noncommercial fork.
+- Existing games, competitive modes and offline functionality remain available.
+- The first release includes a fully functioning simulated Driver Station and Robot Controller.
+- Native Android Driver Station connectivity and unrestricted FTC Java execution are separate future projects.
+- Manufacturer coverage includes every documented FTC season-specific starter build that can be verified.
+
+---
+
+# 3. Complete visual redesign
+
+## 3.1 Brand identity
+
+Symphony Sim should feel like a professionally produced robotics competition broadcast combined with a robotics engineering application.
+
+### Visual language
+
+| Element | Direction |
+|---|---|
+| Logo | Original geometric S incorporating a signal waveform |
+| Background | Deep midnight navy |
+| Panels | Layered graphite |
+| Primary accent | Electric violet |
+| Secondary accent | Cyan |
+| Red alliance | Competition red |
+| Blue alliance | Competition blue |
+| Success | Bright emerald |
+| Warning | Amber |
+| Typography | Bold condensed display type with highly legible numerical typography |
+| Motion | Score transitions, alliance introductions and match-phase animations |
+
+### Proposed color palette
+
+| Color | Hex |
+|---|---|
+| Midnight | `#080D18` |
+| Graphite | `#141C2C` |
+| Elevated panel | `#202B40` |
+| Symphony violet | `#895CFF` |
+| Signal cyan | `#35D7FF` |
+| Red alliance | `#E52D45` |
+| Blue alliance | `#216AF3` |
+| Success | `#30D69A` |
+| Warning | `#FFB547` |
+| Primary text | `#F5F7FC` |
+
+Provide dark and light themes, reduced-motion support, colorblind-friendly alliance indicators and WCAG AA text contrast.
+
+## 3.2 Main menu
+
+Replace the current menu structure with a central dashboard.
+
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│ SYMPHONY SIM        BIOBUZZ 2026–27       Friends   Profile   ⚙  │
+├──────────────┬───────────────────────────────────────────────────┤
+│              │                                                   │
+│  HOME        │             LIVE SEASON FIELD PREVIEW             │
+│  PLAY        │                                                   │
+│  GARAGE      │                 SELECTED ROBOT                    │
+│  DRIVER      │                                                   │
+│  STATION     │           [ QUICK PLAY ]  [ PRACTICE ]            │
+│  AUTO LAB    ├──────────────────────────┬────────────────────────┤
+│  TRAINING    │  CURRENT RANK            │  RECENT MATCHES        │
+│  COMPETE     │  Personal best           │  Match history         │
+│  REPLAYS     │  Win rate                │  Replay shortcuts      │
+│  COMMUNITY   ├──────────────────────────┴────────────────────────┤
+│  SETTINGS    │  Season updates · Challenges · Announcements      │
+└──────────────┴───────────────────────────────────────────────────┘
+```
+
+The home screen should allow a returning player to enter practice immediately with their previous robot and control configuration.
+
+### Navigation structure
+
+| Section | Features |
+|---|---|
+| Home | Quick play, selected robot, recent activity |
+| Play | Practice, multiplayer, custom matches |
+| Garage | Robot builder, StarterBots, hardware configuration |
+| Driver Station | Controller setup, OpModes, diagnostics |
+| Auto Lab | Autonomous programming and path planning |
+| Training | Drills, challenges, tutorials |
+| Compete | Ranked, records, tournaments |
+| Replays | Match recordings, analysis, highlights |
+| Community | Friends, team sessions, shared configurations |
+| Settings | Controls, graphics, accessibility, account |
+
+---
+
+## 3.3 Competition broadcast experience
+
+The match presentation will be one of Symphony Sim's defining features.
+
+### Match introduction
+
+Before competitive matches, display a short, skippable broadcast sequence containing:
+
+- Season title
+- Match number and competition type
+- Red and blue alliance introductions
+- Team names and numbers
+- Robot previews
+- Selected starting positions
+- Driver readiness indicators
+- Countdown with synchronized audio
+
+### Live match HUD
+
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│   RED ALLIANCE           │   TELEOP   │          BLUE ALLIANCE   │
+│   12345    67890         │   1:24     │          54321    09876  │
+│          152             │            │            147           │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│                                                                  │
+│                       COMPETITION FIELD                          │
+│                                                                  │
+│                                                                  │
+│                                                                  │
+├──────────────────────────────────────────────────────────────────┤
+│ ● CONNECTED    12.7 V    INTAKE ON    3/4 ELEMENTS    28 ms    │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+### Broadcast features
+
+- Large animated alliance scores
+- Animated point additions and scoring reversals
+- AUTO, TELEOP and endgame transitions
+- Countdown and final-seconds warnings
+- Alliance-specific objective progress
+- Penalty notifications with rule numbers
+- Temporary scoring banners
+- Robot status indicators
+- Match-winning animation
+- Final score reveal
+- Configurable spectator overlays
+- Clean broadcast mode for streaming and recording
+
+Score animations will only represent confirmed scoring changes. Animations must never obscure gameplay or delay the displayed match clock.
+
+The same scoreboard information will appear in live matches, spectating, replay playback and exported videos.
+
+### Camera modes
+
+- Existing top-down view
+- Alliance-relative view
+- Fixed field broadcast view
+- Robot-follow view
+- BIOBUZZ 3D driver perspective
+- BIOBUZZ 3D free camera
+- Automatic spectator camera
+- Replay cinematic camera controls
+
+Camera availability will depend on the season's rendering capabilities.
+
+---
+
+# 4. New scoring system
+
+## 4.1 Unified scoring architecture
+
+DSIM currently implements scoring differently across its games. Symphony Sim will introduce a shared scoring interface while retaining the unique rules of each season.
+
+```text
+Physics and game state
+          │
+          ▼
+Season-specific rule engine
+          │
+          ▼
+Authoritative scorecard
+          │
+          ├── Live scoreboard
+          ├── Scoring event timeline
+          ├── Referee review
+          ├── Match results
+          ├── Replay analytics
+          └── Competition records
+```
+
+Every scoring action will have a traceable explanation.
+
+### Scoring event information
+
+- Match tick and displayed timestamp
+- Alliance
+- Robot or team attribution when determinable
+- Match phase
+- Scoring category
+- Rule reference
+- Quantity
+- Points gained or lost
+- Whether the score is provisional or finalized
+- Associated field element
+- Replay timestamp
+
+The event timeline must support scoring reversals and changing field ownership. It cannot assume that every point awarded during a match is permanent.
+
+## 4.2 Rules accuracy
+
+Create a versioned ruleset for each game, recording the competition manual revision, relevant updates and documented simulation approximations.
+
+| Game | Scoring systems to verify |
+|---|---|
+| DECODE | Classified artifacts, overflow, motifs, patterns, departure, depot, parking, gates and penalties |
+| Chain Reaction | Particle scoring, catalysts, multipliers, ascension, descending, parking and penalties |
+| BIOBUZZ | Hive tips, cell contents, flower ownership, nectar bonuses, gardens, parking and penalties |
+
+Audit all point values, assessment times, field boundaries and exceptions against the relevant published rules.
+
+Preserve the current post-match settling behavior so elements still moving at the buzzer can affect the final score. The current shared settling logic uses a 0.5-second quiet period and a 10-second maximum.
+
+## 4.3 Results screen
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│                      RED ALLIANCE WINS                      │
+│                                                             │
+│                184                 169                      │
+├────────────────────────────┬───────────────┬────────────────┤
+│ CATEGORY                   │      RED      │      BLUE      │
+├────────────────────────────┼───────────────┼────────────────┤
+│ Autonomous                 │       42      │       35       │
+│ Driver-controlled scoring  │      107      │      104       │
+│ Endgame objectives         │       20      │       25       │
+│ Opponent penalties         │       15      │        5       │
+├────────────────────────────┼───────────────┼────────────────┤
+│ TOTAL                      │      184      │      169       │
+└────────────────────────────┴───────────────┴────────────────┘
+
+       [ MATCH ANALYSIS ]   [ WATCH REPLAY ]   [ REMATCH ]
+```
+
+The example above is illustrative. Actual result categories and values will come from the selected season.
+
+Add expandable objective breakdowns, ranking points where applicable, individual contributions where attribution is reliable, and a complete penalty history.
+
+## 4.4 Referee system
+
+Introduce two referee modes.
+
+### Automatic referee
+
+- Automated rule enforcement
+- Protected-zone violations
+- Possession limits
+- Illegal field interactions
+- Match-phase restrictions
+- Starting configuration checks
+- Penalty escalation
+- Card tracking
+- Season-specific exceptions
+
+### Human referee
+
+Available in private matches and hosted tournaments.
+
+- Assign referee permissions
+- Add or remove penalties
+- Record warnings and cards
+- Review scoring events
+- Pause a practice match
+- Annotate controversial decisions
+- Finalize reviewed results
+- Export a referee report
+
+Every manual adjustment must record the original decision, replacement decision, referee and reason. Public ranked results cannot be manually modified through private referee controls.
+
+## 4.5 Driver performance scoring
+
+Introduce a separate **Symphony Performance Score** for training.
+
+| Metric | Weight |
+|---|---:|
+| Scoring efficiency | 25% |
+| Cycle speed | 20% |
+| Scoring accuracy | 15% |
+| Autonomous execution | 15% |
+| Endgame execution | 10% |
+| Rule compliance | 10% |
+| Robot control and consistency | 5% |
+
+Normalize each metric against versioned benchmarks for the selected season, robot capabilities and drill. Redistribute unavailable categories proportionally.
+
+This produces a score from 0–100 and a detailed improvement report.
+
+Performance scores remain separate from match points, official-style ranking points and competitive skill ratings.
+
+---
+
+# 5. Fully functioning Driver Station
+
+This is the largest new feature of Symphony Sim.
+
+Develop two connected simulation components:
+
+1. **Symphony Driver Station**, which handles user interaction, gamepads, OpMode selection and telemetry.
+2. **Virtual Robot Controller**, which executes routines, controls simulated hardware and reports robot state.
+
+## 5.1 Driver Station interface
+
+```text
+┌────────────────────────────────────────────────────────────┐
+│ SYMPHONY DRIVER STATION                   TEAM 12345       │
+├────────────────────────────────────────────────────────────┤
+│ ● ROBOT CONNECTED       12.8 V       LINK 98%       24ms  │
+├────────────────────────────────────────────────────────────┤
+│                                                            │
+│    AUTONOMOUS                                              │
+│    [ Blue Alliance Auto 01                         ▼ ]     │
+│                                                            │
+│    TELEOP                                                  │
+│    [ StarterBot TeleOp                             ▼ ]     │
+│                                                            │
+│    [    INIT    ]    [    PLAY    ]    [    STOP    ]     │
+│                                                            │
+├────────────────────────────────────────────────────────────┤
+│ GAMEPAD 1   ● Connected       GAMEPAD 2   ● Connected      │
+├────────────────────────────────────────────────────────────┤
+│ TELEMETRY                                                  │
+│ Heading          91.4°                                     │
+│ Position X       32.6 in                                   │
+│ Position Y       17.2 in                                   │
+│ Intake           Running                                   │
+│ Battery          12.8 V                                    │
+│ Motor current    8.2 A                                     │
+├────────────────────────────────────────────────────────────┤
+│   CONFIGURE     HARDWARE     DIAGNOSTICS     LOGS          │
+└────────────────────────────────────────────────────────────┘
+```
+
+The station will be available as an integrated panel, full-screen workspace and detachable desktop or browser window. Only one station may hold control authority over a robot at a time.
+
+## 5.2 Robot lifecycle
+
+```text
+Disconnected
+     ↓
+Connected
+     ↓
+Hardware configuration validated
+     ↓
+OpMode selected
+     ↓
+INIT
+     ↓
+Ready
+     ↓
+PLAY
+     ↓
+Running
+     ↓
+STOP
+     ↓
+Disabled
+```
+
+Support separate autonomous and TeleOp OpModes, initialization requirements, automatic timers, match-phase transitions and emergency stops.
+
+### Competition mode behavior
+
+| Phase | Robot behavior |
+|---|---|
+| Pre-match | Configuration and initialization |
+| Countdown | Driver controls locked |
+| Autonomous | Selected autonomous routine executes |
+| Transition | Powered movement disabled |
+| TeleOp | Driver and operator controls enabled |
+| Endgame | Season-specific objectives and alerts |
+| Match end | Robot outputs disabled |
+| Post-match | Physics settles and scoring finalizes |
+
+The season defines timing. The existing FTC-style defaults are 30 seconds of AUTO, an eight-second transition and 120 seconds of TELEOP.
+
+A simplified practice mode will automatically handle initialization for users who want immediate driving.
+
+## 5.3 Dual-gamepad support
+
+Support two controllers assigned to a single robot.
+
+| Gamepad 1 — Driver | Gamepad 2 — Operator |
+|---|---|
+| Translation | Intake |
+| Turning | Outtake |
+| Speed adjustment | Lift |
+| Field-centric toggle | Mechanism positioning |
+| Heading reset | Transfer |
+| Driver assists | Endgame mechanisms |
+
+Both gamepads will support:
+
+- Custom mappings
+- Stick calibration
+- Deadzone adjustment
+- Trigger calibration
+- Inverted axes
+- Precision mode
+- Response curves
+- Button combinations
+- Controller identification
+- Saved profiles
+- Live input visualization
+- Hot-plug detection
+- Keyboard and touch equivalents
+
+Allow one-person operation by combining both control profiles. Two controllers operating one robot will remain distinct from two separate robots in an alliance.
+
+## 5.4 Connection simulation
+
+Simulate the relationship between the Driver Station and Robot Controller.
+
+- Connection state
+- Signal quality
+- Command latency
+- Telemetry latency
+- Packet loss
+- Communication interruptions
+- Robot Controller restart
+- Controller disconnect
+- Connection recovery
+
+Injectable communication faults are restricted to training and custom sessions.
+
+### Critical control requirements
+
+STOP must disable:
+
+- Drivetrain motor output
+- Powered mechanism output
+- Autonomous execution
+- Automatic intake
+- Automatic firing
+- Driver assistance that generates movement
+- Pending or previously held commands
+
+Physical momentum and existing game-piece movement continue to simulate.
+
+The server must enforce robot enable state. Sending an empty controller command is insufficient because DSIM currently permits certain assists to continue operating independently.
+
+A stopped or faulted robot requires a valid recovery sequence and neutral controls before it can resume operation.
+
+---
+
+# 6. Virtual robot hardware simulation
+
+## 6.1 Hardware configuration
+
+Introduce a hardware configuration editor in the Garage.
+
+```text
+Robot Configuration
+│
+├── Control Hub
+│   ├── Motor 0      frontLeft
+│   ├── Motor 1      frontRight
+│   ├── Motor 2      backLeft
+│   ├── Motor 3      backRight
+│   ├── Servo 0      intakeServo
+│   └── IMU          imu
+│
+├── Expansion Hub
+│   ├── Motor 0      intake
+│   ├── Motor 1      lift
+│   ├── Servo 0      claw
+│   └── Digital 0    limitSwitch
+│
+├── Battery
+│
+└── Sensors
+```
+
+Validate duplicate names, conflicting ports, unsupported hardware, missing devices and incompatible configurations before initialization.
+
+## 6.2 Motor simulation
+
+Expand DSIM's existing torque-speed drivetrain model.
+
+| Property | Simulation behavior |
+|---|---|
+| Motor RPM | Maximum rotational speed |
+| Torque | Load-dependent acceleration |
+| Gear ratio | Output speed and torque |
+| Encoder | Position and velocity measurement |
+| Current draw | Changes with load and commanded power |
+| Motor direction | Configurable forward and reverse |
+| Brake mode | Active stopping behavior |
+| Float mode | Passive coasting |
+| Stall | High load with minimal movement |
+| Temperature | Estimated thermal accumulation |
+| Efficiency | Energy losses under load |
+
+Support common motor operation modes including open-loop power, encoder velocity control, target-position control and encoder reset.
+
+Add sourced hardware profiles from major FTC component suppliers. The detailed electrical model will replace the existing heuristic power reduction when enabled, preventing the same load from slowing the robot twice.
+
+## 6.3 Servo simulation
+
+- Standard positional servos
+- Continuous rotation servos
+- Adjustable travel ranges
+- Movement speed
+- Direction reversal
+- Mechanical limits
+- Load-dependent travel
+- Estimated current consumption
+- Position feedback where the simulated hardware provides it
+- Practice-only stall and disconnect faults
+
+## 6.4 Battery and electrical simulation
+
+Develop a dynamic electrical model accounting for:
+
+- Battery charge
+- Open-circuit voltage
+- Internal resistance
+- Voltage sag
+- Total current consumption
+- Motor and servo load
+- Battery recovery
+- Brownout behavior
+- Battery aging presets
+
+The Driver Station will display live voltage, current and power graphs.
+
+Practice users can choose a fresh, partially discharged or degraded battery. Competitive matches will begin with standardized battery conditions.
+
+## 6.5 Sensor simulation
+
+| Sensor | Capabilities |
+|---|---|
+| IMU | Heading, angular velocity, acceleration, configurable drift |
+| Motor encoder | Position and rotational velocity |
+| Dead-wheel odometry | Tracking-wheel measurements |
+| Distance sensor | Range measurements against field objects |
+| Color sensor | Detect supported game-piece and field colors |
+| Touch sensor | Mechanical contact detection |
+| Limit switch | Mechanism endpoint detection |
+| Voltage sensor | Simulated battery measurements |
+| Optical tracking | Estimated planar motion |
+| AprilTag detection | Tag identity, relative pose and visibility |
+| Camera | Configurable viewing direction and field of view |
+
+Sensors will have configurable sampling rates, delays, noise and mounting positions.
+
+The initial vision system will produce simulated detections based on field geometry, camera placement, visibility and occlusion. Full pixel-based camera processing can follow later.
+
+All randomized sensor behavior must use the match's deterministic seed.
+
+## 6.6 Mechanical simulation
+
+Expand configurable robot mechanisms to include:
+
+- Mecanum drivetrains
+- Tank drivetrains
+- X-drives
+- Swerve drives
+- Butterfly drivetrains
+- Belt and roller intakes
+- Conveyors and transfers
+- Linear slides
+- Pivoting arms
+- Claws
+- Hoppers
+- Sorting mechanisms
+- Fixed flywheel mechanisms
+- Servo-fed scoring mechanisms
+- Catapult-style scoring mechanisms
+- Turrets
+- Extension mechanisms
+- Season-specific climbing and parking mechanisms
+
+Each mechanism will define its motion, travel limits, timing, weight contribution, collision geometry, compatible game elements and electrical demand.
+
+## 6.7 Fault simulation
+
+Add an instructor-controlled fault panel.
+
+| Fault | Observable effect |
+|---|---|
+| Motor disconnected | Reduced or missing drivetrain response |
+| Encoder failure | Missing or inaccurate feedback |
+| Low battery | Reduced available performance |
+| IMU drift | Heading estimation error |
+| Sensor disconnect | Missing telemetry |
+| Jammed mechanism | Failed operation and increased load |
+| Controller disconnect | Applicable controls disabled |
+| Communication loss | Robot disabled after the configured timeout |
+| Incorrect hardware configuration | Initialization failure |
+
+Faults should be repeatable through saved scenarios and replayable from their recorded activation ticks.
+
+---
+
+# 7. Manufacturer StarterBot catalog
+
+## 7.1 Manufacturer coverage
+
+Create a dedicated **StarterBot Library** inside the Garage.
+
+The existing Git history contains a previously removed implementation covering four manufacturers. Commit `d279948c` provides a useful research starting point, although every robot requires fresh source verification.
+
+### Initial manufacturer research matrix
+
+| Manufacturer | Product family or research target | Priority |
+|---|---|---|
+| goBILDA | FTC StarterBot and season-specific builds | P0 |
+| REV Robotics | REV DUO FTC Starter Bot | P0 |
+| AndyMark | Robits and FTC starter builds | P0 |
+| Studica | FTC Starter Kit and published season builds | P0 |
+| Pitsco | TETRIX FTC starter configurations | P1 |
+| MATRIX | Documented FTC starter configurations | P1 |
+| Modern Robotics | Documented legacy FTC starter configurations | P2 |
+| Additional manufacturers | All qualifying published season builds | Ongoing |
+
+This is a research inventory, not a claim that every listed manufacturer has released a robot for every supported season.
+
+### Definition of complete coverage
+
+For each supported FTC season:
+
+1. Review FIRST's relevant supplier and build resources.
+2. Review manufacturer catalogs and official build guides.
+3. Identify every published season-specific starter robot.
+4. Record each distinct published configuration and revision.
+5. Implement every verified build.
+6. Publish a coverage matrix identifying available, partial, unavailable and unverified configurations.
+7. Repeat the review at each season kickoff and following manufacturer updates.
+
+Chain Reaction will use documented compatible builds where available, alongside clearly labeled custom adaptations.
+
+## 7.2 StarterBot selection screen
+
+```text
+GARAGE  /  STARTERBOTS
+
+Season: BIOBUZZ    Manufacturer: All    Drive: All
+
+┌────────────────────┐ ┌────────────────────┐
+│                    │ │                    │
+│    ROBOT PREVIEW   │ │    ROBOT PREVIEW   │
+│                    │ │                    │
+│ goBILDA            │ │ REV Robotics       │
+│ StarterBot         │ │ DUO Starter Bot    │
+│                    │ │                    │
+│ Drive information  │ │ Drive information  │
+│ Mechanism summary  │ │ Mechanism summary  │
+│                    │ │                    │
+│ [SELECT] [DETAILS] │ │ [SELECT] [DETAILS] │
+└────────────────────┘ └────────────────────┘
+```
+
+Each robot includes:
+
+- Manufacturer
+- Season
+- Model name
+- Build revision
+- Robot preview
+- Drivetrain
+- Wheel dimensions
+- Motor configuration
+- Gearing
+- Mechanism configuration
+- Estimated or measured mass
+- Performance characteristics
+- Default control mappings
+- Hardware configuration
+- Example autonomous routine
+- Example TeleOp routine
+- Source references
+- Accuracy classification
+
+## 7.3 Accuracy classifications
+
+| Classification | Meaning |
+|---|---|
+| Verified | Configuration supported by published documentation and validated measurements |
+| Documented | Hardware configuration sourced from a guide, with identified estimated properties |
+| Partial | Manufacturer has published only part of the robot |
+| Inspired | Custom adaptation based on a real product family |
+| Custom | User-modified or independently created robot |
+
+Important implementation requirements:
+
+- Do not give a partial starter chassis undocumented scoring mechanisms.
+- Support robots without a scoring mechanism.
+- Correct existing drivetrain RPM limits that prevent slower starter robots from being represented accurately.
+- Convert physical motor and wheel specifications into the simulator's normalized drive parameters.
+- Preserve actual drivetrain topology and mechanism behavior.
+- Generate original procedural robot visuals where redistribution rights for manufacturer assets are unavailable.
+
+For example, the previous manufacturer implementation identified different feeding and scoring mechanisms for goBILDA, REV and AndyMark. Those differences must be modeled individually instead of mapping every robot onto the same generic mechanism.
+
+## 7.4 Stock and modified robots
+
+Users can:
+
+- Drive the stock StarterBot
+- Inspect its hardware configuration
+- Duplicate it into their Garage
+- Change mechanisms
+- Adjust gearing
+- Replace motors
+- Modify control mappings
+- Save custom variants
+- Compare builds
+- Restore the original configuration
+
+Modified robots automatically become custom variants. The original catalog entry remains immutable.
+
+---
+
+# 8. Garage and robot builder overhaul
+
+Replace the existing configuration-heavy builder with a visual robotics workspace.
+
+### Builder tabs
+
+| Tab | Function |
+|---|---|
+| Chassis | Dimensions, drivetrain, wheels and frame |
+| Mechanisms | Intake, transfer, scoring and endgame assemblies |
+| Electronics | Hubs, battery, motors, servos and sensors |
+| Hardware Map | Device names, ports and configuration |
+| Controls | Driver and operator mappings |
+| Programs | Autonomous and TeleOp routines |
+| Appearance | Team colors, panels and identification |
+| Validation | Compatibility, dimensions and season restrictions |
+| Test Bench | Live hardware testing |
+
+### Live robot preview
+
+- Interactive top, side and front schematics
+- Rotatable procedural 3D preview where supported
+- Mechanism range visualization
+- Collision envelope
+- Wheel direction indicators
+- Motor and sensor placement
+- Estimated center of mass
+- Weight distribution
+- Predicted speed and acceleration
+- Estimated power consumption
+- Season-specific dimension checks
+
+### Test Bench
+
+Test individual components without loading a full competition match.
+
+- Spin individual wheels
+- Check motor directions
+- Move servos
+- Extend slides
+- Inspect encoder changes
+- Test sensor readings
+- Validate gamepad mappings
+- View estimated power graphs
+- Run mechanism sequences
+
+### Robot file format
+
+Introduce versioned `.symphonybot` files containing validated JSON.
+
+```typescript
+interface SymphonyRobot {
+  schemaVersion: number;
+  id: string;
+  name: string;
+  season: GameId;
+  manufacturer?: string;
+  sourcePreset?: string;
+  chassis: ChassisConfig;
+  mechanisms: MechanismConfig[];
+  electronics: HardwareConfig;
+  sensors: SensorConfig[];
+  controls: ControlProfile;
+  appearance: AppearanceConfig;
+  programs: ProgramReference[];
+}
+```
+
+Imported files must pass validation before they can enter the simulation. Store configuration data and supported routine definitions only, excluding executable code.
+
+---
+
+# 9. Autonomous programming and Auto Lab
+
+## 9.1 Visual autonomous editor
+
+Develop an interactive path-planning workspace.
+
+```text
+┌──────────────────────────────────────────┬──────────────────────┐
+│                                          │ AUTONOMOUS ROUTINE   │
+│                                          │                      │
+│          FIELD AND PATH EDITOR           │ 1. Initialize        │
+│                                          │ 2. Drive to point    │
+│        ●────────●                        │ 3. Start intake      │
+│                  ╲                       │ 4. Wait for sensor   │
+│                   ●────────●             │ 5. Turn              │
+│                                          │ 6. Score             │
+│                                          │ 7. Park              │
+├──────────────────────────────────────────┴──────────────────────┤
+│ [RUN] [PAUSE] [STEP] [RESET]       0:12.40 / 0:30.00           │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Supported actions
+
+- Drive to coordinate
+- Follow path
+- Turn to heading
+- Set drivetrain speed
+- Operate motor
+- Move servo
+- Activate mechanism
+- Wait for time
+- Wait for sensor condition
+- Detect AprilTag
+- Conditional branching
+- Repeat with bounded iterations
+- Run actions in parallel
+- Stop routine
+
+### Path-planning features
+
+- Draggable waypoints
+- Curved trajectories
+- Heading control
+- Velocity and acceleration constraints
+- Alliance mirroring
+- Mechanism action markers
+- Collision warnings
+- Estimated execution time
+- Repeated simulation
+- Existing Pedro Pathing import compatibility
+
+Replace the current kinematic path movement for new routines with physics-driven commands. A robot following an autonomous trajectory must still experience collisions, traction limits and mechanism delays.
+
+## 9.2 Virtual OpMode system
+
+Provide a deterministic routine engine with an FTC-style lifecycle.
+
+```text
+init()
+init_loop()
+start()
+loop()
+stop()
+```
+
+Expose simulated hardware, two gamepads, telemetry and the match timer through a controlled interface.
+
+Include bundled programs for:
+
+- StarterBot TeleOp
+- Mecanum TeleOp
+- Tank TeleOp
+- Basic autonomous
+- Parking autonomous
+- Sensor-based autonomous
+- Mechanism testing
+- Hardware diagnostics
+
+Validate program complexity, execution limits and supported hardware before starting.
+
+The server will execute approved, bounded routine definitions for competitive simulation. Arbitrary user code will never execute on the multiplayer server.
+
+### Future programming expansion
+
+A later release can add a sandboxed desktop development environment for team-written Java OpModes, with an FTC SDK compatibility layer and a documented supported API subset.
+
+---
+
+# 10. New gameplay and training features
+
+## 10.1 Game modes
+
+| Mode | Description |
+|---|---|
+| Quick Drive | Immediate driving with automatic setup |
+| Free Practice | Unlimited field practice |
+| Regulation Match | Full Driver Station and match procedure |
+| Autonomous Practice | Repeated autonomous testing |
+| TeleOp Practice | Driver-controlled periods |
+| Endgame Practice | Start directly in an endgame scenario |
+| Skills Challenge | Objective-based timed drills |
+| Fault Training | Diagnose simulated robot problems |
+| Solo Record | Verified individual score attempts |
+| Duo Record | Two-robot cooperative record attempts |
+| Ranked 1v1 | Competitive individual matchmaking |
+| Ranked 2v2 | Competitive alliance matchmaking |
+| Custom Scrimmage | Configurable private matches |
+| Tournament | Hosted competition sessions |
+| Spectator | Live broadcast viewing |
+| Sandbox | Configurable physics and game settings |
+
+## 10.2 Training academy
+
+Create a progressive training curriculum.
+
+### Beginner
+
+- Basic movement
+- Turning and alignment
+- Tank versus mecanum driving
+- Intake operation
+- Scoring basics
+- Driver Station introduction
+- First regulation match
+
+### Intermediate
+
+- Fast scoring cycles
+- Field-centric driving
+- Partner coordination
+- Efficient autonomous routines
+- Defensive driving
+- Penalty avoidance
+- Mechanism timing
+
+### Advanced
+
+- Optimized cycle paths
+- Two-driver coordination
+- Precision autonomous
+- Recovery from mechanical faults
+- Strategic defense
+- Endgame optimization
+- Tournament preparation
+
+Each lesson includes a demonstration, objective, measurable success condition, replay and suggested next exercise.
+
+## 10.3 Practice scenario editor
+
+Allow users to configure:
+
+- Robot starting positions
+- Game-piece positions
+- Remaining match time
+- Existing score
+- Opponent difficulty
+- Battery condition
+- Enabled mechanisms
+- Sensor faults
+- Network conditions
+- Specific training objectives
+
+Save and share scenarios through versioned `.symphonydrill` files.
+
+## 10.4 Improved AI
+
+Extend season-specific AI with:
+
+- Beginner, intermediate, advanced and expert difficulty
+- Offensive and defensive roles
+- Alliance coordination
+- Objective prioritization
+- Path replanning
+- Penalty awareness
+- Endgame decision-making
+- Adjustable reaction time
+- Mechanism-aware behavior
+
+AI should operate through the same robot command and hardware constraints as human players.
+
+---
+
+# 11. Competitive system overhaul
+
+## 11.1 Ranked experience
+
+Retain the existing Glicko-2 foundation and introduce clearer progression.
+
+### Proposed rank progression
+
+| Rank | Divisions |
+|---|---|
+| Bronze | I–III |
+| Silver | I–III |
+| Gold | I–III |
+| Platinum | I–III |
+| Diamond | I–III |
+| Master | I–III |
+| Grandmaster | Top competitive percentile |
+
+Use the existing rating and uncertainty calculations for matchmaking. Add five provisional matches before displaying a settled rank, with division thresholds calibrated from beta match distributions.
+
+### Competitive features
+
+- Separate 1v1 and 2v2 ratings
+- Season-specific standings
+- Placement matches
+- Rank progress visualization
+- Match history
+- Win streaks
+- Regional leaderboards
+- Team leaderboards
+- Manufacturer-specific practice records
+- Seasonal rewards
+- Archived competitive seasons
+
+### Competitive integrity
+
+Competitive matches will enforce:
+
+- Server-authoritative scoring
+- Validated robot configurations
+- Approved autonomous routines
+- Standardized battery conditions
+- Fixed simulation settings
+- Standardized hardware models
+- No injected faults
+- Consistent physics per season
+- Versioned scoring rules
+- Replay-backed results
+- Existing disconnect, abandonment and rematch protections
+
+Retain the current opponent-free record calculation, which subtracts the player's own committed foul points and clamps the result at zero.
+
+Start fresh competitive standings for Symphony Sim once the new physics and scoring rules are approved. Preserve historical results separately wherever authorized data is available.
+
+## 11.2 Tournament mode
+
+Build a competition management interface for clubs, schools and events.
+
+- Event creation
+- Team registration
+- Practice rounds
+- Qualification scheduling
+- Alliance assignment
+- Match queue
+- Field and Driver Station readiness
+- Referee controls
+- Qualification standings
+- Ranking points
+- Alliance selection
+- Elimination brackets
+- Finals
+- Awards
+- Results export
+
+Use season-defined ranking rules for simulated competitions. Keep tournament standings independent from matchmaking ratings unless the event explicitly uses a supported competitive format.
+
+---
+
+# 12. Replay and analytics overhaul
+
+## 12.1 Replay studio
+
+Expand DSIM's replay system into a coaching tool.
+
+### Playback controls
+
+- Frame stepping
+- Timeline scrubbing
+- Playback speeds from 0.25× to 4×
+- Robot selection
+- Camera selection
+- Match-phase jumps
+- Scoring event markers
+- Penalty markers
+- Hardware fault markers
+- Side-by-side run comparison
+
+### Analysis overlays
+
+- Robot movement trails
+- Field heatmaps
+- Speed and acceleration
+- Heading visualization
+- Intake activity
+- Mechanism activity
+- Autonomous target versus actual path
+- Estimated power consumption
+- Battery voltage
+- Controller input history
+- Sensor readings
+- Scoring locations
+- Missed scoring attempts
+
+## 12.2 Driver analytics
+
+Track:
+
+| Metric | Purpose |
+|---|---|
+| Average cycle time | Scoring efficiency |
+| Fastest successful cycle | Peak performance |
+| Scoring accuracy | Mechanism and alignment quality |
+| Distance traveled | Route optimization |
+| Time stationary | Identifying lost time |
+| Penalties per match | Rule compliance |
+| Autonomous success rate | Routine reliability |
+| Energy consumption | Electrical efficiency |
+| Endgame success | Closing consistency |
+| Performance over time | Training improvement |
+
+## 12.3 Coaching features
+
+- Timestamped replay notes
+- Highlight bookmarks
+- Automatic identification of long idle periods
+- Comparison against personal bests
+- Suggested training drills
+- Exportable CSV telemetry
+- Shareable replay files
+- Video export with broadcast graphics
+
+Preserve existing replay privacy and access restrictions.
+
+---
+
+# 13. Multiplayer and team features
+
+## 13.1 Team management
+
+Introduce optional Symphony teams.
+
+- Team name and number
+- Team colors
+- Team roster
+- Captain and coach roles
+- Shared robot configurations
+- Shared autonomous routines
+- Practice schedules
+- Team practice history
+- Private replay library
+- Team performance dashboard
+
+## 13.2 Cooperative driving
+
+Allow two users to operate one robot.
+
+- Driver controls drivetrain.
+- Operator controls mechanisms.
+- Each user has an independent input profile.
+- The authoritative server merges role-authorized inputs.
+- A private session can transfer roles between participants.
+- Disconnections disable the affected control channels.
+
+Roll out remote cooperative driving in private matches first. Retain local dual-gamepad operation as the first implementation.
+
+## 13.3 LAN competition
+
+Expand the existing LAN-hosting functionality with:
+
+- Local match management
+- Driver Station connections
+- Referee dashboard
+- Spectator display
+- Projector-friendly broadcast screen
+- Locally saved tournament results
+- Offline replay storage
+
+LAN competition should remain functional without a public account or internet connection.
+
+---
+
+# 14. Technical architecture
+
+## 14.1 Proposed system structure
+
+```text
+Symphony Sim
+│
+├── Application
+│   ├── Navigation
+│   ├── Design system
+│   ├── Accounts
+│   └── Settings
+│
+├── Competition
+│   ├── Match management
+│   ├── Season rules
+│   ├── Scoring
+│   ├── Refereeing
+│   └── Tournament management
+│
+├── Simulation
+│   ├── Shared physics
+│   ├── Robot dynamics
+│   ├── Electrical model
+│   ├── Mechanisms
+│   ├── Sensors
+│   └── Fault injection
+│
+├── Robotics
+│   ├── Robot catalog
+│   ├── Hardware configuration
+│   ├── Virtual Robot Controller
+│   ├── Driver Station
+│   └── Autonomous runtime
+│
+├── Presentation
+│   ├── 2D renderer
+│   ├── 3D renderer
+│   ├── Broadcast graphics
+│   ├── Audio
+│   └── Replay studio
+│
+└── Services
+    ├── Multiplayer
+    ├── Matchmaking
+    ├── Persistence
+    ├── Team management
+    └── Analytics
+```
+
+## 14.2 Repository organization
+
+Introduce focused modules within the existing repository.
+
+```text
+src/
+├── games/                 Existing season modules
+├── sim/                   Existing deterministic simulation
+│   ├── hardware/
+│   ├── electrical/
+│   ├── sensors/
+│   ├── mechanisms/
+│   └── faults/
+├── robotics/
+│   ├── catalog/
+│   ├── controller/
+│   ├── programs/
+│   └── validation/
+├── scoring/
+├── station/
+├── training/
+├── analysis/
+├── input/
+├── render/
+├── net/
+└── ui/
+    ├── design-system/
+    ├── broadcast/
+    ├── garage/
+    ├── dashboard/
+    ├── station/
+    └── competition/
+```
+
+Retain the existing `GameSimModule` and `GameModule` separation. Simulation modules must remain usable by the browser, server workers, LAN hosts and headless tests without depending on React or browser APIs.
+
+## 14.3 New primary interfaces
+
+| Interface | Responsibility |
+|---|---|
+| `HardwareConfig` | Virtual hardware topology and device definitions |
+| `HardwareState` | Dynamic device state |
+| `RobotCatalogEntry` | Versioned manufacturer and custom robot metadata |
+| `DriverStationState` | Connection, controller and OpMode status |
+| `RobotControllerState` | Program execution and robot enable state |
+| `ControlFrame` | Gamepad inputs and authorized station actions |
+| `SensorFrame` | Timestamped virtual sensor readings |
+| `ProgramDefinition` | Validated autonomous and TeleOp instructions |
+| `ScoreCard` | Authoritative phase and category totals |
+| `ScoreEvent` | Traceable score changes and assessments |
+| `RulesetVersion` | Rule revision and competitive eligibility |
+| `TrainingScenario` | Repeatable practice configuration |
+| `TelemetryFrame` | Robot diagnostics and measurements |
+
+## 14.4 Simulation tick order
+
+All gameplay-affecting state must advance through the deterministic simulation.
+
+```text
+1. Read validated controls and station actions
+2. Update match phase and robot enable state
+3. Read previously sampled sensors
+4. Execute permitted autonomous or TeleOp logic
+5. Resolve requested hardware outputs
+6. Calculate electrical load and available power
+7. Update drivetrain and mechanisms
+8. Resolve physics and field interactions
+9. Sample sensors for the next control tick
+10. Apply season rules and penalties
+11. Update authoritative scorecard
+12. Record replay and telemetry changes
+13. Publish state for rendering and networking
+```
+
+Preserve existing season-specific ordering wherever scoring and collision behavior depends on it. Introduce the new sequence through adapters and regression tests.
+
+## 14.5 Server and protocol changes
+
+- Extend existing WebSocket messages through negotiated feature capabilities.
+- Validate robot configurations on the server.
+- Resolve StarterBots from versioned catalog entries.
+- Validate all autonomous programs.
+- Associate station controls with authorized robot seats.
+- Reject stale controller messages after reconnects and rematches.
+- Apply STOP and fault transitions authoritatively.
+- Send telemetry at a lower frequency than physics updates.
+- Preserve the existing worker-thread architecture.
+- Keep server room logic compatible with browser-hosted LAN sessions.
+
+Existing clients should remain compatible with legacy rooms during migration. Symphony-only features require supported clients.
+
+## 14.6 Data storage
+
+Add database entities for:
+
+- Robot builds and revisions
+- Hardware configurations
+- Control profiles
+- Autonomous programs
+- Training scenarios
+- Training results
+- Teams and memberships
+- Tournament events
+- Referee adjustments
+- Ruleset revisions
+- Match analysis summaries
+
+Use additive database migrations and preserve existing match data.
+
+Saved robots, routines and settings must work locally without an account. Account synchronization will be optional.
+
+---
+
+# 15. Rebranding and legal separation
+
+The existing repository is licensed under **PolyForm Noncommercial 1.0.0**.
+
+The intended retrofit assumes noncommercial use. Commercial distribution or monetization would require separate authorization from the original copyright holder.
+
+### Rebranding checklist
+
+- Replace DSIM branding with Symphony Sim.
+- Design an original logo and application icon.
+- Update browser titles and metadata.
+- Update the web manifest.
+- Update Electron product name and application identifier.
+- Update installer filenames.
+- Replace deployment configuration.
+- Replace update-check endpoints.
+- Remove upstream production service defaults.
+- Replace community and support links.
+- Update authentication redirect configuration.
+- Update privacy and legal documentation.
+- Preserve the original copyright and required license notices.
+- Add manufacturer and FIRST non-affiliation disclosures.
+- Review third-party artwork and asset redistribution permissions.
+
+The current desktop application directly references DSIM's production website and GitHub release endpoints. These must be isolated before distributing a Symphony Sim build.
+
+Do not assume access to upstream credentials, accounts, databases, player records or production infrastructure.
+
+---
+
+# 16. Development roadmap
+
+The following estimates assume a small team of approximately four to six contributors working in parallel. They are planning estimates and should be recalibrated after the first technical milestone.
+
+| Phase | Duration | Primary deliverable |
+|---|---:|---|
+| 0. Foundation | 1–2 weeks | Independent Symphony Sim build |
+| 1. Design overhaul | 3–4 weeks | New application shell and broadcast interface |
+| 2. Scoring engine | 3–4 weeks | Unified scoring and results |
+| 3. Driver Station | 4–6 weeks | Functional robot-control lifecycle |
+| 4. Hardware simulation | 5–7 weeks | Motors, electrical systems, sensors and faults |
+| 5. Garage and StarterBots | 4–6 weeks | Manufacturer catalog and visual builder |
+| 6. Autonomous Lab | 4–6 weeks | Cross-season autonomous routines |
+| 7. Training and analytics | 3–5 weeks | Practice scenarios and replay analysis |
+| 8. Competitive systems | 4–6 weeks | Ranked improvements, teams and tournaments |
+| 9. Stabilization | 3–4 weeks | Release candidate and performance validation |
+
+**Estimated overall timeline with parallel development is 28–40 weeks.** Full manufacturer coverage depends additionally on documentation and available measurement data.
+
+## Phase 0 — Foundation
+
+- Establish Symphony Sim branding and configuration.
+- Isolate upstream services.
+- Confirm all existing games build and run.
+- Capture baseline performance measurements.
+- Save deterministic replay fixtures.
+- Audit all licensing requirements.
+- Introduce feature flags.
+- Update engineering and design documentation.
+
+**Exit condition:** Symphony Sim launches independently in the browser and desktop application, with existing gameplay preserved.
+
+## Phase 1 — Visual overhaul
+
+- Create the new design system.
+- Build the dashboard.
+- Replace navigation.
+- Redesign match setup.
+- Implement competition broadcast graphics.
+- Redesign results.
+- Introduce responsive layouts.
+- Validate keyboard, gamepad and accessibility behavior.
+
+**Exit condition:** A user can navigate from the new dashboard through an entire match and return to the dashboard using the redesigned interface.
+
+## Phase 2 — Scoring
+
+- Introduce common scoring interfaces.
+- Implement season adapters.
+- Add scoring event history.
+- Verify all scoring values and assessment windows.
+- Add penalty review.
+- Implement the new scoreboard and results breakdown.
+- Compare old and new results across recorded matches.
+
+**Exit condition:** Confirmed live, final, replay and persisted scores agree for every validated fixture.
+
+## Phase 3 — Driver Station
+
+- Implement virtual Robot Controller lifecycle.
+- Add dual-gamepad support.
+- Implement initialization and start controls.
+- Implement authoritative STOP.
+- Add basic telemetry.
+- Add autonomous and TeleOp selection.
+- Integrate private multiplayer and LAN.
+
+**Exit condition:** Two operators can initialize and complete a regulation match using two gamepads, with correct phase restrictions and functioning emergency stop.
+
+## Phase 4 — Hardware simulation
+
+- Implement configurable motors and servos.
+- Introduce electrical simulation.
+- Add virtual sensors.
+- Add hardware configuration validation.
+- Introduce mechanical limits.
+- Implement fault scenarios.
+- Connect telemetry graphs.
+
+**Exit condition:** Changes in hardware configuration produce measurable and repeatable robot behavior across all three seasons.
+
+## Phase 5 — Garage and manufacturer robots
+
+- Audit manufacturer documentation.
+- Create original procedural robot previews.
+- Implement missing mechanism types.
+- Add goBILDA, REV, AndyMark and Studica builds where verified.
+- Complete the remaining manufacturer research matrix.
+- Add customization and file import/export.
+- Validate each documented robot.
+
+**Exit condition:** Every qualifying, verified starter build has an independently selectable and tested configuration. Partial builds are identified accurately.
+
+## Phase 6 — Autonomous Lab
+
+- Build the visual routine editor.
+- Implement path following.
+- Add conditionals and sensor actions.
+- Introduce program validation.
+- Add match integration.
+- Support repeatable autonomous tests.
+- Integrate approved competitive routines.
+
+**Exit condition:** Each supported season can run a physics-driven autonomous routine from initialization through TeleOp handoff.
+
+## Phase 7 — Training and analytics
+
+- Create the Training Academy.
+- Implement practice scenarios.
+- Add performance scoring.
+- Add telemetry recording.
+- Create replay analysis overlays.
+- Add training progress and personal comparisons.
+
+**Exit condition:** A player can complete a drill, receive measurable feedback, review the attempt and repeat it under identical conditions.
+
+## Phase 8 — Competitive features
+
+- Introduce the new ranked presentation.
+- Add teams.
+- Add cooperative robot control.
+- Implement human referee tools.
+- Add tournament management.
+- Build projector and spectator modes.
+
+**Exit condition:** A local organizer can run a complete simulated competition, including standings, match administration and final results.
+
+## Phase 9 — Release preparation
+
+- Complete regression testing.
+- Validate supported controller hardware.
+- Stress-test multiplayer.
+- Optimize low-end performance.
+- Validate desktop installers.
+- Complete documentation.
+- Conduct closed beta testing.
+- Resolve release-blocking defects.
+
+**Exit condition:** All release gates pass and no known critical scoring, control or persistence defects remain.
+
+---
+
+# 17. Release strategy
+
+## Symphony Sim 0.1 — Foundation
+
+- Independent branding
+- New dashboard
+- Competition broadcast HUD
+- Existing seasons
+- Updated results screen
+- Existing multiplayer and replay compatibility
+
+## Symphony Sim 0.3 — Driver Station Alpha
+
+- Virtual Robot Controller
+- Working INIT, PLAY and STOP
+- Dual gamepads
+- Hardware mapping
+- Basic telemetry
+- Regulation match workflow
+
+## Symphony Sim 0.5 — Robotics Beta
+
+- Electrical simulation
+- Motor and servo simulation
+- Virtual sensors
+- Fault simulation
+- New Garage
+- First verified manufacturer StarterBots
+
+## Symphony Sim 0.7 — Training Beta
+
+- Autonomous Lab
+- Practice drills
+- Improved AI
+- Replay analysis
+- Performance scoring
+- Complete verified StarterBot coverage
+
+## Symphony Sim 0.9 — Competition Beta
+
+- Ranked overhaul
+- Team management
+- Cooperative driving
+- Tournament system
+- Referee controls
+- Spectator broadcasts
+
+## Symphony Sim 1.0 — Public release
+
+- Complete redesigned experience
+- Fully functional simulated Driver Station
+- All supported seasons operational
+- Validated physics and scoring
+- Manufacturer coverage matrix
+- Online and LAN competition
+- Offline desktop support
+- Complete training and replay tools
+- Documentation and tutorials
+
+---
+
+# 18. Testing and acceptance criteria
+
+## 18.1 Existing automated tests
+
+Maintain and expand the repository's established checks.
+
+```bash
+npm test
+npm run build
+npm run server:check
+npm run test:workers
+npm run test:mm
+npm run test:ai
+npm run dbtest
+npm run contrast
+npm run uiaudit
+npm run docaudit
+npm run bundleaudit
+```
+
+Introduce additional suites:
+
+```bash
+npm run test:station
+npm run test:hardware
+npm run test:sensors
+npm run test:catalog
+npm run test:scoring
+npm run test:autonomous
+npm run test:replays
+npm run test:tournaments
+npm run test:e2e
+```
+
+## 18.2 Critical test scenarios
+
+| System | Required test |
+|---|---|
+| Scoring | Each rule produces the documented points at the correct assessment time |
+| Penalties | Correct alliance receives penalty points without duplicate assessments |
+| Match end | Moving elements settle before results are finalized |
+| Driver Station | Robot cannot move before permitted initialization and start |
+| STOP | All powered outputs and automatic assists cease on the next processed simulation tick |
+| Gamepads | Two controllers operate distinct functions without unintended input sharing |
+| Disconnect | Held controls cannot remain active indefinitely |
+| Autonomous | No manual actuation during regulation AUTO |
+| Hardware | Invalid names and conflicting ports prevent initialization |
+| Electrical | Increased load changes available voltage and performance predictably |
+| StarterBots | Each build matches its documented hardware and mechanism capabilities |
+| Multiplayer | Server, spectators and final results agree |
+| Replay | Same supported version and inputs reproduce the same result |
+| Compatibility | Existing saved configurations migrate without silent data loss |
+| Accessibility | Navigation remains usable with keyboard, gamepad and reduced motion |
+| Tournament | Qualification and elimination results follow the selected ruleset |
+
+## 18.3 Performance targets
+
+| Metric | Target |
+|---|---|
+| Simulation | Fixed 60 Hz |
+| Standard 2D rendering | 60 FPS on reference school laptops |
+| Low-end configuration | At least 30 FPS |
+| BIOBUZZ 3D | 60 FPS on reference gaming hardware, 30 FPS fallback |
+| Driver Station telemetry | 10–20 updates per second |
+| Input processing | Within one local simulation tick under normal conditions |
+| Match score synchronization | Zero final-score disagreement |
+| Deterministic simulation | Identical fixture results for matching simulation versions and backends |
+| Offline operation | Full local practice without external services |
+
+Define reference hardware and capture baseline measurements in Phase 0. Lazy-load 3D assets, engineering tools and analytics to protect initial startup performance.
+
+## 18.4 Migration and rollback
+
+- Preserve legacy robot configuration readers.
+- Support explicit import of DSIM settings where available.
+- Keep existing season identifiers.
+- Record resolved robot configuration, simulation version, hardware model, ruleset, faults and control transitions in new replays.
+- Preserve supported legacy replay playback through the existing versioning mechanism.
+- Clearly identify incompatible or potentially divergent historical replays.
+- Never recalculate previously awarded competitive results from a newer simulation.
+- Deploy new systems behind independent feature flags.
+- Release server compatibility changes before enabling corresponding client features.
+- Monitor simulation tick overruns, desynchronization, disconnects, invalid configurations and scoring discrepancies.
+- Disable affected features independently if critical regressions appear.
+
+---
+
+# 19. Recommended development priorities
+
+| Priority | Features |
+|---|---|
+| **P0 — Essential** | Independent branding, broadcast redesign, scoring accuracy, functioning Driver Station, dual gamepads, verified starter robots, hardware simulation |
+| **P1 — High** | Advanced Garage, autonomous editor, sensors, electrical simulation, replay analytics, training |
+| **P2 — Expansion** | Team management, fault training, cooperative driving, tournaments, referee tools |
+| **P3 — Future** | FTC Java compatibility, official Android interoperability research, additional 3D seasons, advanced CAD importing, pixel-based vision processing |
+
+### Recommended first end-to-end milestone
+
+Build one complete experience using a verified **goBILDA StarterBot** before expanding the entire platform.
+
+The milestone should allow a user to:
+
+1. Launch Symphony Sim.
+2. Select a supported season.
+3. Choose the documented goBILDA StarterBot.
+4. Inspect its hardware configuration.
+5. Connect two gamepads.
+6. Open the Driver Station.
+7. Initialize an autonomous routine.
+8. Run a regulation match.
+9. Transition into TeleOp.
+10. Operate the robot with simulated electrical and mechanical constraints.
+11. Receive a broadcast-style final score.
+12. Review scoring events and telemetry in the replay.
+
+This first complete experience validates the architecture connecting the redesign, robotics simulation, Driver Station, scoring and analytics before the same systems are rolled out to every manufacturer and season.
+
+**Symphony Sim 1.0 should enable an FTC team to practice an entire competition workflow without requiring access to its physical robot or field.**
+
