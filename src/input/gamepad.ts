@@ -136,9 +136,9 @@ export class GamepadInput {
   private liveFrom: PadBindings | null = null;
   private live: PadBindings | null = null;
 
-  sample(bindings: PadBindings): GamepadSample {
+  sample(bindings: PadBindings, index?: number): GamepadSample {
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
-    const pad = Array.from(pads).find((p) => p && p.connected) ?? null;
+    const pad = Array.from(pads).find((p) => p && p.connected && (index === undefined || p.index === index)) ?? null;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (!pad) {
       if (this.last) {

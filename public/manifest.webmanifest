@@ -1,6 +1,6 @@
 {
-  "name": "DSIM: Online FTC Driving Simulator",
-  "short_name": "DSIM",
+  "name": "Symphony Sim: Online FTC Driving Simulator",
+  "short_name": "Symphony Sim",
   "description": "An online driving simulator for FIRST Tech Challenge.",
   "start_url": "/",
   "scope": "/",

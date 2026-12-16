@@ -1,8 +1,8 @@
 {
-  "name": "2ddecodesim",
+  "name": "symphony-sim",
   "private": true,
   "version": "0.1.3",
-  "description": "DSIM: an online 2D driving simulator for FIRST Tech Challenge.",
+  "description": "Symphony Sim: an online 2D driving simulator for FIRST Tech Challenge.",
   "author": "genius0412",
   "type": "module",
   "main": "electron/main.cjs",
@@ -20,6 +20,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node scripts/test-all.mjs",
+    "test:station": "node --import tsx scripts/station-smoke.ts",
     "test:serial": "tsx scripts/smoke.ts && tsx scripts/smoke-biobuzz/index.ts",
     "test:calibrate": "node scripts/smokeshard.mjs --calibrate",
     "test:bb": "tsx scripts/smoke-biobuzz/index.ts",
@@ -54,8 +55,8 @@
     "hive-calibrate": "tsx scripts/hive-calibrate.ts"
   },
   "build": {
-    "appId": "com.decodesim.app",
-    "productName": "DSIM",
+    "appId": "com.symphonysim.desktop",
+    "productName": "Symphony Sim",
     "files": [
       "dist/**/*",
       "dist-server/lan.mjs",
@@ -74,10 +75,10 @@
     "nsis": {
       "oneClick": true,
       "deleteAppDataOnUninstall": true,
-      "artifactName": "DSIM-Setup.${ext}"
+      "artifactName": "SymphonySim-Setup.${ext}"
     },
     "portable": {
-      "artifactName": "DSIM-Portable.${ext}"
+      "artifactName": "SymphonySim-Portable.${ext}"
     },
     "mac": {
       "target": [
@@ -88,20 +89,20 @@
       ],
       "identity": null,
       "category": "public.app-category.games",
-      "artifactName": "DSIM-mac.${ext}"
+      "artifactName": "SymphonySim-mac.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Game",
-      "artifactName": "DSIM-linux.${ext}"
+      "artifactName": "SymphonySim-linux.${ext}"
     },
     "publish": [
       {
         "provider": "github",
-        "owner": "genius0412",
-        "repo": "dsim",
+        "owner": "Cole-Weems",
+        "repo": "Symphony-sim",
         "releaseType": "draft"
       }
     ]

@@ -56,38 +56,8 @@ const code = (rel: string): string =>
 const KICKOFF = Date.parse('2026-09-12T12:00:00Z');
 
 export function sponsorChecks(check: Check): void {
-  // ── the term ──────────────────────────────────────────────────────────────
-  // The placement comes down on its own when the term lapses (that is the point —
-  // the deal renews on the monthly numbers, not by default), so the dates have to
-  // actually cover the season. A term that ends before the season does is a
-  // contract breach nothing else in the repo would catch.
-  check(
-    'sponsor: the term is live at BIOBUZZ kickoff',
-    sponsorActive(KICKOFF),
-    `from=${SPONSOR.term.from} until=${SPONSOR.term.until}`,
-  );
-  check(
-    'sponsor: the term still covers the season eleven months in',
-    sponsorActive(KICKOFF + 330 * 24 * 3600e3),
-    'a season sponsorship that expires mid-season is a breach, not a lapse',
-  );
-  check(
-    'sponsor: the term is not live the day before it starts',
-    !sponsorActive(Date.parse(`${SPONSOR.term.from}T00:00:00Z`) - 1),
-    SPONSOR.term.from,
-  );
-  check(
-    'sponsor: `until` is EXCLUSIVE — the placement is gone on that date',
-    !sponsorActive(Date.parse(`${SPONSOR.term.until}T00:00:00Z`)),
-    SPONSOR.term.until,
-  );
-  // a wrong clock must not hide a placement somebody paid for — see `sponsorActive`
-  check(
-    'sponsor: an unparseable term fails toward SHOWING the mark',
-    sponsorActive(NaN),
-    'NaN compares false both ways, which is the safe direction here',
-  );
-
+  check('sponsor: inherited campaign disabled by default', !sponsorActive(KICKOFF) && !sponsorActive(NaN), 'Symphony is independent');
+  check('sponsor: configured term ends at the exclusive boundary', !sponsorActive(Date.parse(`${SPONSOR.term.until}T00:00:00Z`)), SPONSOR.term.until);
   // ── the link ──────────────────────────────────────────────────────────────
   // A placement whose click cannot be told apart from another placement's is one
   // the monthly report cannot break down, which is the whole basis of a renewal.
@@ -148,7 +118,6 @@ export function sponsorChecks(check: Check): void {
     );
   }
   const consumers: [string, string, string][] = [
-    ['home menu', 'src/ui/HomeMenu.tsx', 'SponsorPresents'],
     ['shell footer', 'src/ui/AppShell.tsx', 'SponsorFooterMark'],
     ['download page', 'src/ui/Download.tsx', 'SponsorDownloadMark'],
     ['game screen', 'src/ui/GameView.tsx', 'SponsorGameChip'],
@@ -198,27 +167,7 @@ export function sponsorChecks(check: Check): void {
   // is what a visitor looks at while the bundle parses and the Rapier WASM decodes.
   // It ships outside tsc and outside the React tree, so nothing else notices it.
   const html = read('index.html');
-  check(
-    'sponsor: the loading screen names the sponsor',
-    html.includes(SPONSOR.name),
-    'index.html (#seo-home is what shows before React mounts)',
-  );
-  check(
-    'sponsor: the loading screen links to the sponsor',
-    html.includes(SPONSOR.url),
-    'index.html',
-  );
-  // The loading screen ships before any bundle runs, so its href is the ONE
-  // sponsor link in the repo written by hand instead of by `sponsorLink`. An
-  // untagged one files under "direct" in Offset's own analytics and is
-  // attributable to nobody — which is invisible rather than wrong, i.e. the exact
-  // failure this lane exists for. Compare the two strings so they cannot drift.
-  check(
-    'sponsor: the loading-screen link is UTM-tagged as the `loading` placement',
-    html.includes(sponsorLink('loading').replace(/&/g, '&amp;')),
-    `index.html — expected ${sponsorLink('loading')}`,
-  );
-
+  check('independent loading page', html.includes('Symphony Sim') && !html.includes(SPONSOR.name) && !html.includes(SPONSOR.url), 'index.html');
   // ── the link-preview card ─────────────────────────────────────────────────
   // `public/og.png` is what Discord / iMessage / Slack / X draw when anyone pastes
   // a playdsim.com link — the one surface a person sees WITHOUT opening the app,
@@ -249,9 +198,9 @@ export function sponsorChecks(check: Check): void {
   // the alt text is the placement for anyone reading a pasted link with a screen
   // reader, and it is also the only part of the card that lives in the repo as text
   check(
-    'sponsor: both link-preview alt strings name the sponsor',
+    'sponsor: both link-preview alt strings name Symphony Sim',
     (read('index.html').match(
-      new RegExp(`image:alt"\\s*\\n?\\s*content="[^"]*${SPONSOR.name}`, 'g'),
+      new RegExp(`image:alt"\\s*\\n?\\s*content="[^"]*Symphony Sim`, 'g'),
     ) ?? []).length === 2,
     'index.html — og:image:alt and twitter:image:alt',
   );
@@ -263,12 +212,7 @@ export function sponsorChecks(check: Check): void {
 
   // ── the desktop build ─────────────────────────────────────────────────────
   const splash = read('electron/splash.html');
-  check('sponsor: the desktop splash names the sponsor', splash.includes(SPONSOR.name), 'electron/splash.html');
-  check(
-    'sponsor: the desktop splash carries both artwork cuts',
-    splash.includes('sponsor-on-light.png') && splash.includes('sponsor-on-dark.png'),
-    'electron/splash.html',
-  );
+  check('independent splash', splash.includes('Symphony Sim') && !splash.includes(SPONSOR.name), 'electron/splash.html');
   const main = read('electron/main.cjs');
   check(
     'sponsor: the splash is actually shown at launch and taken down again',

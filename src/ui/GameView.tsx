@@ -1,3 +1,4 @@
+import { SetupStation, LiveStation } from './Station';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useDialog } from './useDialog';
@@ -880,6 +881,7 @@ export function GameView({
               </button>
             </div>
           )}
+          {controllerRef.current && <SetupStation game={controllerRef.current} />}
           {/* KEYBOARD ONLY. A phone has just been handed START MATCH and BACK TO
               MENU precisely because it has no keys to press. */}
           {!coarsePointer && (
@@ -915,8 +917,12 @@ export function GameView({
           Your keystrokes are going somewhere else. Click the field to drive.
         </div>
       )}
+      {hud && hud.phase !== 'post' && (hud.phase !== 'pre' || hud.countdown !== null) && controllerRef.current?.station &&
+        <LiveStation station={controllerRef.current.station} />}
       {hud?.phase === 'post' && (
         <Results
+          practiceScores={controllerRef.current?.practiceScores}
+          station={controllerRef.current?.station}
           hud={hud}
           final={hud.resultFinal}
           lost={hud.resultLost}
@@ -1028,7 +1034,7 @@ function Hud({
         <div className="scorebar" data-hud-band>
           <div className={`score-panel red ${hud.alliance === 'red' ? 'mine' : ''}`} role="group" aria-label="Red alliance score">
             {hud.alliance === 'red' && <span className="you-tag">YOU</span>}
-            <span className="panel-score">{redScore}</span>
+            <span className="panel-score" key={redScore}>{redScore}</span>
           </div>
           <div className={`timer-panel ${timer.cls}`}>
             {/* status on the PHASE only — the digits beside it retick every frame and
@@ -1041,7 +1047,7 @@ function Hud({
           </div>
           <div className={`score-panel blue ${hud.alliance === 'blue' ? 'mine' : ''}`} role="group" aria-label="Blue alliance score">
             {hud.alliance === 'blue' && <span className="you-tag">YOU</span>}
-            <span className="panel-score">{blueScore}</span>
+            <span className="panel-score" key={blueScore}>{blueScore}</span>
           </div>
         </div>
       ) : (

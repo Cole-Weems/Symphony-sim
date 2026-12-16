@@ -15,13 +15,13 @@
 export const config = { runtime: 'edge' };
 
 const ALLOWED = new Set([
-  'DSIM-Setup.exe',
-  'DSIM-Portable.exe',
-  'DSIM-mac.dmg',
-  'DSIM-linux.AppImage',
+  'SymphonySim-Setup.exe',
+  'SymphonySim-Portable.exe',
+  'SymphonySim-mac.dmg',
+  'SymphonySim-linux.AppImage',
 ]);
 
-const RELEASE_BASE = 'https://github.com/genius0412/dsim/releases/latest/download/';
+const RELEASE_BASE = 'https://github.com/Cole-Weems/Symphony-sim/releases/latest/download/';
 
 export default async function handler(req: Request): Promise<Response> {
   const asset = new URL(req.url).searchParams.get('asset') ?? '';

@@ -1,6 +1,6 @@
-# DSIM
+# Symphony Sim
 
-![DSIM](./dsim-logo.png)
+An independent, noncommercial fork of [DSIM](https://github.com/genius0412/dsim).
 
 A 2D/3D driver-practice simulator for FIRST Tech Challenge. Vite + React +
 TypeScript on Canvas 2D, with a Rapier3D + Three.js path for games that use it.
@@ -15,13 +15,36 @@ Three games ("seasons") are playable:
 - **BIOBUZZ presented by RTX** (FTC 2026–27) — full match, scored and ranked,
   playable in 2D or 3D physics + view.
 
-## Play online
+## Practice with the simulated Driver Station
 
-**[playdsim.com](https://www.playdsim.com/)** — no install required.
+Select a season, configure your robot in **Garage**, then choose **Play → Solo practice**.
+Open **Driver Station · practice** before starting. Leave it closed for classic controls.
+This training feature is local. It does not connect to physical FTC hardware.
 
-[Discord](https://discord.gg/YB4tXnx7Pj) ·
-[Instagram](https://www.instagram.com/playdsim/) ·
-[Ko-fi](https://ko-fi.com/playdsim)
+1. Connect gamepads before pressing INIT. The first connected pad drives. With two pads,
+   the second controls mechanisms using the configured bindings. Keyboard controls also work.
+2. Choose a battery and add up to 12 timed actions totaling at most 30 seconds.
+   Save or load the sequence as versioned JSON. With no actions the robot waits through AUTO.
+3. Press INIT, then PLAY. This run uses robot-centric manual mechanisms, disables automatic
+   assists and replaces any imported DECODE path. Release all controls before TeleOp.
+4. Open Telemetry & faults for the IMU, virtual tracking wheels, distance and practice faults.
+   Loss of window focus, a connected pad or the simulated link latches STOP. Reset for a new run.
+5. At match end, inspect the scoring log or download the score history and telemetry CSV.
+   The replay records effective commands. It does not reproduce station diagnostics.
+
+**Model limits.** The battery, current and encoder readings are estimates. The BIOBUZZ
+goBILDA, REV DUO and AndyMark profiles approximate published drivetrain configurations
+using the research in commit `d279948c`. They share the simulator's generic scoring
+mechanism. These are not manufacturer-verified replicas. A Studica base requires
+support for launcher-free configurations and a lower drivetrain speed range.
+
+## Independent deployment
+
+Solo play requires no account or service configuration. Configure your own game server
+and authentication URLs explicitly for web and Electron. Set `VITE_SITE_URL` to your
+HTTPS application origin for desktop account callbacks. The desktop shell loads the
+bundled client. Before publishing, replace the upstream deployment examples, legal
+operator information, sitemap and external community links for your installation.
 
 ## Features
 
@@ -44,7 +67,8 @@ Three games ("seasons") are playable:
 ```bash
 npm install
 npm run dev        # dev server at http://localhost:5173
-npm test           # headless sim verification (both games)
+npm run test:station # AUTO, controls, score changes, replay and faults
+npm test           # headless sim verification
 npm run build      # tsc (strict) + vite build
 npm run server     # the authoritative game server, locally
 ```

@@ -86,15 +86,8 @@ export const SPONSOR: Sponsor = {
   term: { from: '2026-09-12', until: '2027-09-12' },
 };
 
-/**
- * KILL SWITCH, not a feature flag. `VITE_SPONSOR=0` removes every placement from
- * a build. It exists for the one case the contract does not cover — a fork or a
- * self-hosted copy that is not ours to sell — and NOT for the desktop/LAN builds,
- * which are explicitly in scope and default to on. Anything other than the exact
- * string `0` leaves the sponsor enabled, so a missing or misspelled env var fails
- * toward honouring the deal rather than quietly voiding it.
- */
-const DISABLED = (import.meta.env?.VITE_SPONSOR as string | undefined)?.trim() === '0';
+// An independent build must explicitly opt in to a campaign.
+const DISABLED = (import.meta.env?.VITE_SPONSOR as string | undefined)?.trim() !== '1';
 
 /** parse an ISO `YYYY-MM-DD` as UTC midnight. `new Date('2026-09-12')` already does
  *  this, but `new Date('2026-9-12')` is LOCAL time — so the format is asserted

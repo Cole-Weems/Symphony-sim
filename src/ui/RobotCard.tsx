@@ -61,7 +61,7 @@ export function RobotCard({
           results roster's). The badge is a SIBLING of the clip: the clip is what gets measured. */}
       <span className="ot">
         <Marquee text={spec.name || 'Unnamed'} />
-        {real ? <span className="ds-badge">Real robot</span> : null}
+        {real ? <span className="ds-badge">{game === 'biobuzz' ? 'Drive approximation' : 'Real robot'}</span> : null}
       </span>
       {team ? (
         <span className="od">

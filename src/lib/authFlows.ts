@@ -157,7 +157,7 @@ const MESSAGES: Record<AuthFlowFailure, string> = {
  * NOT a link: `target="_blank"` is unreliable inside Discord's frame, and an anchor without
  * a target would navigate the activity away from itself.
  */
-export const SITE_HOST = SITE_URL.replace(/^https?:\/\/(?:www\.)?/, '');
+export const SITE_HOST = SITE_URL.replace(/^https?:\/\/(?:www\.)?/, '') || 'Symphony Sim';
 
 /**
  * ⚠️ "CHECK YOUR CONNECTION" IS A LIE INSIDE A DISCORD ACTIVITY.

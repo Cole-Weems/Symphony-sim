@@ -9478,3 +9478,17 @@ input.admin-months {
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-round-md);
 }
+
+/* Symphony dashboard */
+.ds-home .ds-home-title {font-size:clamp(30px,8vw,54px);font-weight:800;letter-spacing:-.055em}
+.ds-home .ds-menu-btn {border-radius:var(--ds-round-md);box-shadow:none}
+.ds-home .ds-menu-btn.primary {background:var(--sym-action);color:white;border-color:var(--sym-edge)}
+.ds-home .ds-menu-btn.primary .mh {color:var(--sym-secondary)}
+
+.ds-home .ds-home-link { margin-top: var(--ds-s-4); }
+@media (min-width: 500px) {
+  .ds-home .ds-menu { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ds-home .ds-menu-btn { padding: 16px 8px; }
+  .ds-home .ds-menu-btn.primary { grid-column: 1 / -1; }
+  .ds-home .ds-menu-btn:last-child:nth-child(even) { grid-column: 1 / -1; }
+}

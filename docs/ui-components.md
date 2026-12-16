@@ -10,7 +10,7 @@ new class is what gets written when the grep is inconclusive.
 `used 0` means the CSS is dead, or the class is composed at runtime from string pieces
 this scan cannot see. Both are worth a look.
 
-308 classes · 123 families · 0 with no reference found.
+308 classes · 123 families · 1 with no reference found.
 
 Composition rules — page/panel/row/dialog/list skeletons — are `docs/ui-standard.md` §6.
 The look and the depth model are `DESIGN.md`. This file is only the inventory.
@@ -188,10 +188,10 @@ The look and the depth model are `DESIGN.md`. This file is only the inventory.
 
 | class | declared | used |
 |---|---|---|
-| `.ds-home` | src/ui/shell.css:1190 | 9 |
+| `.ds-home` | src/ui/shell.css:1190 | 6 |
 | `.ds-home-games` | src/ui/shell.css:1214 | 1 |
-| `.ds-home-link` | src/ui/shell.css:1343 | 4 |
-| `.ds-home-links` | src/ui/shell.css:1229 | 1 |
+| `.ds-home-link` | src/ui/shell.css:1343 | 2 |
+| `.ds-home-links` | src/ui/shell.css:1229 | 0 |
 | `.ds-home-presents` | src/ui/shell.css:7586 | 1 |
 | `.ds-home-title` | src/ui/shell.css:1200 | 1 |
 

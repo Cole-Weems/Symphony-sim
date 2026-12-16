@@ -150,7 +150,7 @@ export function ModeSelect({
         <div className="ds-tiles">
           <button className="ds-tile primary" onClick={onSoloMatch}>
             <span>
-              <span className="t">Solo practice</span>
+              <span className="t">Solo practice</span><small>Quick start or Driver Station</small>
             </span>
           </button>
 

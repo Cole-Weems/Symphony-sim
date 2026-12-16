@@ -37,7 +37,7 @@ const W = 1200;
 const H = 630;
 const OUT = path.join(__dirname, '..', 'public', 'og.png');
 const LOGO = path.join(__dirname, '..', 'public', 'icon-512.png');
-/** the DARK-SURFACE cut — this card is #20262c, so the near-white wordmark. The
+/** the DARK-SURFACE cut — this card is #080d18, so the near-white wordmark. The
  *  filenames say which SURFACE, not which ink; see the warning in docs/sponsor.md. */
 const SPONSOR_LOGO = path.join(__dirname, '..', 'src', 'assets', 'sponsors', 'offset-on-dark.png');
 const SPONSOR_TS = path.join(__dirname, '..', 'src', 'sponsor.ts');
@@ -77,7 +77,7 @@ const SPONSOR_PRESENTS = sponsorField('presents');
  *  a wrong clock must not void a placement somebody paid for. */
 const day = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? Date.parse(`${iso}T00:00:00Z`) : NaN);
 const now = Date.now();
-const SPONSOR_ON = !(now < day(sponsorField('from'))) && !(now >= day(sponsorField('until')));
+const SPONSOR_ON = process.env.VITE_SPONSOR === '1' && !(now < day(sponsorField('from'))) && !(now >= day(sponsorField('until')));
 /** height 46, width derived from the artwork's real 1735x438 so the lockup keeps
  *  the ratio every other placement reserves its box from. Taller than the app's
  *  own placements (h=14..32) because this card is 1200px wide and is READ AT
@@ -98,7 +98,7 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
   * { margin: 0; box-sizing: border-box; }
   body {
     width: ${W}px; height: ${H}px; overflow: hidden;
-    background: #20262c; color: #e8eae7;
+    background: #080d18; color: #e8eae7;
     font-family: 'Jakarta', sans-serif;
     display: flex; flex-direction: column; justify-content: center;
     padding: 0 84px; position: relative;
@@ -106,14 +106,14 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
   /* a soft mint bloom behind the mark, so the card isn't a flat rectangle */
   .glow {
     position: absolute; right: -140px; top: -160px; width: 620px; height: 620px;
-    border-radius: 50%; background: radial-gradient(circle, rgba(95,181,151,.20), transparent 62%);
+    border-radius: 50%; background: radial-gradient(circle, rgba(137,92,255,.20), transparent 62%);
   }
   .row { display: flex; align-items: center; gap: 26px; margin-bottom: 26px; }
   .row img { width: 96px; height: 96px; border-radius: 22px; }
   .row b { font-size: 92px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
   .eyebrow {
     font-family: 'Grotesk', monospace; font-size: 22px; font-weight: 700;
-    letter-spacing: .17em; text-transform: uppercase; color: #5fb597; margin-bottom: 20px;
+    letter-spacing: .17em; text-transform: uppercase; color: #35d7ff; margin-bottom: 20px;
   }
   .lead { font-size: 33px; line-height: 1.42; color: #b6bcb8; max-width: 900px; }
   .lead b { color: #e8eae7; font-weight: 700; }
@@ -121,7 +121,7 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
     position: absolute; left: 84px; bottom: 56px;
     font-family: 'Grotesk', monospace; font-size: 21px; letter-spacing: .07em; color: #949e98;
   }
-  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #5fb597; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #35d7ff; }
   /* the presenting sponsor, opposite the domain and centred on the same line as
      it (foot text centre 68.5px off the bottom; this row is ${SPONSOR_H}px tall, so
      ${Math.round(68.5 - SPONSOR_H / 2)} puts the two centres together). The lead is capped at 900px and the
@@ -138,14 +138,14 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
 </style></head><body>
   <div class="glow"></div>
   <p class="eyebrow">FIRST Tech Challenge</p>
-  <div class="row"><img src="${logo}" alt=""><b>DSIM</b></div>
+  <div class="row"><img src="${logo}" alt=""><b>Symphony Sim</b></div>
   <!-- APP_BLURB (src/seasons.ts) verbatim, then the three games, in SEASONS order.
        Same sentence the homepage and the meta description use — keep them identical. -->
   <p class="lead">
     An online driving simulator for FIRST Tech Challenge.<br>
     <b>DECODE</b> &middot; <b>Chain Reaction</b> &middot; <b>BIOBUZZ</b>
   </p>
-  <p class="foot">playdsim.com</p>
+  <p class="foot">Practice · Drive · Review</p>
   ${SPONSOR_HTML}
   <div class="bar"></div>
 </body></html>`;

@@ -27349,7 +27349,7 @@ const dumperSetup = (): RobotSetup => {
     .map((a) => a.replace(/\s+/g, ' '));
   check(
     'discord activity: the loading screen still has external links to check',
-    bootExternal.length >= 3,
+    bootExternal.length > 0,
     `${bootExternal.length} found — if this dropped to 0 the check below cannot fail`,
   );
   check(
@@ -27357,16 +27357,11 @@ const dumperSetup = (): RobotSetup => {
     bootSameFrame.length === 0,
     `same-frame: ${bootSameFrame.join(' | ')}`,
   );
-  const bootSponsor = bootExternal.find((a) => a.includes('offsetrobotics.com'));
-  // the placement and its hand-written UTM tag are a contracted obligation
-  // (docs/area/sponsor.md) — only HOW the link opens changed, so pin all three together
   check(
-    'sponsor: the loading-screen link still renders, still carries its UTM tag, and opens out of frame',
-    !!bootSponsor &&
-      /utm_medium=loading/.test(bootSponsor) &&
-      /target="_blank"/.test(bootSponsor) &&
-      /rel="noreferrer"/.test(bootSponsor),
-    (bootSponsor ?? 'no offsetrobotics.com anchor').replace(/\s+/g, ' '),
+    'Symphony loading page links to this fork without upstream sponsorship',
+    bootExternal.some(a=>a.includes('github.com/Cole-Weems/Symphony-sim')) &&
+      bootExternal.every(a=>/rel="noreferrer"/.test(a) && !a.includes('offsetrobotics.com')),
+    bootExternal.join(' | '),
   );
 
   // ── the launch query, captured at module load ─────────────────────────────────
@@ -27829,7 +27824,7 @@ const dumperSetup = (): RobotSetup => {
   );
   check(
     'download: it is given the one thing it CAN act on instead — the site it is embedded from',
-    yes.includes('playdsim.com'),
+    yes.includes('{SITE_HOST}'),
     yes.replace(/\s+/g, ' ').trim(),
   );
   check(
@@ -28621,7 +28616,7 @@ const dumperSetup = (): RobotSetup => {
   );
   check(
     'discord activity: the address in that copy is derived from SITE_URL, not typed out',
-    SITE_HOST === 'playdsim.com' && !/https?:|www\./.test(SITE_HOST),
+    SITE_HOST === 'Symphony Sim' && !/https?:|www\./.test(SITE_HOST),
     SITE_HOST,
   );
 }

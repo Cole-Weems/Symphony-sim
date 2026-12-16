@@ -11,7 +11,7 @@ import { QueueCounts } from './QueueCounts';
  * (owner). */
 export const RAIL_ITEMS: ReadonlyArray<{ id: ShellNav; label: string; hint: string }> = [
   { id: 'play', label: 'Play', hint: 'Practice & compete' },
-  { id: 'configure', label: 'Configure', hint: 'Robot & match setup' },
+  { id: 'configure', label: 'Garage', hint: 'Robot & match setup' },
   { id: 'records', label: 'Records', hint: 'Leaderboard & career' },
   { id: 'profile', label: 'Profile', hint: 'Appearance & account' },
 ];

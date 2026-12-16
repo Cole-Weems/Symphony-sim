@@ -27,6 +27,8 @@ export interface VirtualInput {
  * physical keys/buttons through the user's ControlBindings */
 export class InputManager {
   readonly keyboard = new Keyboard();
+  operatorIndex?: number;
+  private operator = new GamepadInput();
   private gamepad = new GamepadInput();
   gamepadConnected = false;
   /** edge-triggered "start match / confirm" from either device */
@@ -141,8 +143,15 @@ export class InputManager {
   poll(): RobotCommand {
     const k = this.keyboard;
     const keys = this.bindings.keys;
-    const g = this.gamepad.sample(this.bindings.pad);
+    const sample = this.gamepad.sample(this.bindings.pad);
+    const g = this.operatorIndex === undefined ? sample : { ...sample };
     this.gamepadConnected = g.connected;
+    if (this.operatorIndex !== undefined) {
+      const op = this.operator.sample(this.bindings.pad, this.operatorIndex);
+      for (const key of ['fire','intake','catalyst','fling','bbPlace','bbPlaceNectar','bbNectar','bbRamp','bbPass'] as const) {
+        g[key] = op[key];
+      }
+    }
 
     const heldAny = (list: string[]): boolean => list.some((key) => k.held(key));
     const pressedAny = (list: string[]): boolean =>

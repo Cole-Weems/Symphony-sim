@@ -1,3 +1,23 @@
+# Symphony Sim - practice station milestone
+
+Independent fork under the original noncommercial terms. See README for the local workflow.
+No deployment. Desktop boots the bundled client. Provide your own server, auth and site URLs.
+
+- Solo practice has optional station control before quantization. Record the resolved commands.
+  New station runs disable assists and imported paths. STOP latches neutral through the remaining match.
+  Remote rooms, ranking and official season rules are unchanged.
+- ScoreHistory observes score changes during solo practice. The station also exposes a timed
+  routine editor, fault controls and estimated telemetry. Its odometry pods and electrical model
+  are training approximations. The three BIOBUZZ kit drives share a generic scoring mechanism.
+- Next work includes persistent virtual hardware maps, mechanism-specific calibrated models, a
+  verified manufacturer inventory, server-authorized station controls, rules review and team tools.
+  Audit inherited deployment examples and service links before public release.
+- Verification includes npm run test:station, server:check, build, UI/docs/contrast and bundle
+  audits, and headless Chromium. npm test passed BIOBUZZ and found three shared failures.
+  Two expected the upstream loading-page sponsorship. One caught premature download URL
+  revocation. The changed assertions and shared saveBlob use passed targeted rechecks.
+  Full shared suite has not been repeated since those fixes.
+
 # HANDOFF — 2026-11-01 (Records on main: duo pairs once, shared tie ranks, duo awards, both drivers' settings)
 
 **State: on `main`; server change with migration 0064, so production needs the Fly deploy as well as Vercel.** `npm test` (2975) ALL PASS, `dbtest` (914), `build`, `server:check`, `uiaudit`, `uiindex`, `docaudit` pass.

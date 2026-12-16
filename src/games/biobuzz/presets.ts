@@ -15,13 +15,9 @@ import { bbCoerceSpec } from './robotConfig';
  * `bbCoerceSpec` reaches the spawn chokepoint), so the display list lives here and the
  * coercer's base stays where the leaf can see it.
  *
- * ── ONE STARTERBOT, AND NO VENDOR NAMES ─────────────────────────────────────
- * The card is the robot a rookie kit builds, not any one company's kit: a 6WD drop-centre tank
- * with a chassis-fixed launcher over the front and a sweeper feeding it. Several kits ship that
- * shape, and they differ in details this sim does not model, so one card stands for all of them
- * (owner ruling 2026-09-12: the kit cards collapse into one, and no card, team line or comment
- * here names a vendor). It is the first entry so a player meets an ordinary buildable robot
- * before an invented one — the same ordering Chain Reaction uses (`CHAIN_REAL_PRESETS`).
+ * Drive approximations from the research in d279948c. All three use the sim's
+ * generic dumper, not the manufacturer scoring mechanisms. No Studica profile
+ * until launcher-less builds and sub-200 effective RPM are supported.
  *
  * ⚠️ WHAT IS SOURCED AND WHAT IS NOT. Kit documentation publishes drivetrain topology, motors
  * and wheel sizes; it does not publish an overall footprint, a height or a weight. So the
@@ -77,7 +73,7 @@ const BB_STARTER_BUILDS: readonly RobotSpec[] = [
     //             π·(96/25.4)·312/60 = 61.7 in/s ÷ (0.20367 · 1.06 tank) = 286
     // The launcher is modelled as a front DUMPER at the default hood: chassis-fixed, so the
     // robot turns to aim, and it carries both POLLEN and NECTAR.
-    name: 'StarterBot', teamName: 'Kit robot · 6WD tank', teamNumber: 0,
+    name: 'goBILDA inspired', teamName: 'Kit robot · 6WD tank', teamNumber: 0,
     length: 15, width: 16, // APPROX — kit side rails are ~15"; no kit publishes a width
     intake: 'sloped', massLb: 0, drivetrain: 'tank',
     driveRpm: 286, flywheelInertia: 0, canSort: false,
@@ -107,7 +103,11 @@ const BB_STARTER_BUILDS: readonly RobotSpec[] = [
  * also writes the legacy `intakeSide` / `shooterRear` mirrors no literal declares). Idempotence
  * makes this sound, and smoke asserts both halves.
  */
-export const BB_STARTER_BOTS: readonly RobotSpec[] = BB_STARTER_BUILDS.map((s) =>
+export const BB_STARTER_BOTS: readonly RobotSpec[] = [
+  ...BB_STARTER_BUILDS,
+  { ...BB_STARTER_BUILDS[0], name: 'REV DUO inspired', width: 15, driveRpm: 273 },
+  { ...BB_STARTER_BUILDS[0], name: 'AndyMark inspired', width: 15.5, driveRpm: 303 },
+].map((s) =>
   bbCoerceSpec({ ...s, massLb: bbMassLimits(s).min }),
 );
 

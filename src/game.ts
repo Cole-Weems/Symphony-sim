@@ -1,3 +1,5 @@
+import { ScoreHistory } from './scoreHistory';
+import { PracticeStation, connectedPads, STATION_ASSISTS } from './station';
 import type {
   Alliance,
   Artifact,
@@ -476,6 +478,9 @@ export interface HudSnapshot {
 }
 
 export class GameController {
+  station: PracticeStation | null = null;
+  practiceScores: ScoreHistory | null = null;
+  editingStation = false;
   private world: World;
   private readonly input: InputManager;
   private readonly renderer = new Renderer();
@@ -1178,6 +1183,11 @@ export class GameController {
     // (`practiceSetups`, DOM-free so `npm test` holds the line-up it builds)
     const { setups: others, botTiers } = practiceSetups(s, this.gameId, seed);
     setups.push(...others);
+    if (this.station) {
+      setups[0].autoPath = undefined;
+      setups[0].autoPathEnabled = false;
+      setups[0].assists = { ...STATION_ASSISTS };
+    }
     this.soloSetups = setups;
     const world = build(s.mode, seed, setups, this.settings);
     this.seatBots(world, seed, botTiers);
@@ -1638,6 +1648,7 @@ export class GameController {
 
   /** everything a frame does EXCEPT render: sample input, step, audio, toasts */
   private frameLogic(dtMs: number): void {
+    this.input.operatorIndex = this.station?.pads[1];
     const cmd = this.input.poll();
     // "flip front": reverse robot-centric drive so the shooter side leads.
     // Meaningless in field-centric (translation is driver-frame there).
@@ -1910,7 +1921,8 @@ export class GameController {
       this.acc = 0;
       return;
     }
-    if (this.input.startPressed) this.startMatch();
+    if (this.station) this.station.checkLink(connectedPads().map(p => p.index), document.hasFocus());
+    if (this.input.startPressed && !this.station && !this.editingStation) this.startMatch();
     if (this.input.restartPressed) this.restart();
 
     /**
@@ -1937,7 +1949,16 @@ export class GameController {
        * unrecorded bot command makes the replay a different match from the run.
        */
       for (const [id, seat] of this.bots) commands.set(id, localizeCommand(seat.step(this.world)));
+      if (this.station) {
+        commands.set(this.localRobotId, localizeCommand(this.station.command(this.world.match.phase, cmd)));
+      }
       this.mod.step(this.world, C.SIM_DT, commands);
+      if (!this.settleDone && this.station && this.station.state !== 'ready' &&
+          (this.world.match.phase !== 'pre' || this.world.match.preCountdown != null)) {
+        this.station.observe(this.world);
+      } else if (!this.settleDone && this.recorder) {
+        this.practiceScores?.observe(this.world);
+      }
       this.recorder?.record(this.world.tick, commands);
       // counted HERE, beside the record call, because it must measure exactly the ticks that
       // went into the log — and only the ones the sim let the robot move on (`pre` and
@@ -3318,6 +3339,13 @@ export class GameController {
     if (this.tutorial) return;
     if (this.world.match.phase !== 'pre') return;
     if (this.world.match.preCountdown != null) return; // already counting down
+    if (this.editingStation && !this.station) return;
+    if (this.station) {
+      if (this.station.state !== 'ready') return;
+      this.station.state = 'running';
+    }
+    this.frontFlipped = false;
+    this.parked = false;
     this.adoptWorld(this.makeWorld(false));
     this.world.match.preCountdown = C.PRE_COUNTDOWN;
     this.prevPhase = this.world.match.phase;
@@ -3328,6 +3356,7 @@ export class GameController {
     // 3D chunk load falls the session back to 2D without touching the stored setting (see
     // `physicsFallbackNotice`). Stamping the setting would file that run as a 3D one and it
     // would re-simulate into a different match than the player played.
+    this.practiceScores = this.station?.history ?? new ScoreHistory();
     this.recorder = new ReplayRecorder(
       this.soloSeed,
       this.soloSetups,
@@ -3343,6 +3372,9 @@ export class GameController {
 
   /** restart with the same settings (new random seed / motif) */
   restart(): void {
+    this.station = null;
+    this.practiceScores = null;
+    this.editingStation = false;
     this.audio.stopSpeech();
     if (this.world.match.phase === 'auto' || this.world.match.phase === 'teleop') {
       this.audio.play('abort');

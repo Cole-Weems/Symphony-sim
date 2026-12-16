@@ -579,23 +579,11 @@ export function coreChecks(check: Check): void {
     check('teamLine: empty when there is no team', teamLine({ teamNumber: 0, teamName: '  ' }) === '');
   }
 
-  // ---- the preset cards: ONE StarterBot, no vendor names -------------------
-  // Owner ruling 2026-09-12: the kit robots collapse into one card, and nothing user-visible
-  // names a company. A vendor name slipping back into a card is exactly the kind of thing
-  // nobody reports, because the card still looks fine.
-  section('preset cards (one StarterBot, no vendor names)');
+  section('Symphony practice kits');
   {
-    const starters = BB_PRESET_LIST.filter((p) => /starter\s*bot/i.test(p.name));
-    check(
-      'exactly one StarterBot card',
-      starters.length === 1 && BB_STARTER_BOTS.length === 1,
-      BB_PRESET_LIST.map((p) => p.name).join(', '),
-    );
-    check(
-      'realCount is 1, and the StarterBot leads the list',
-      BB_REAL_PRESETS === 1 && BB_PRESET_LIST[0].name === 'StarterBot',
-      `${BB_REAL_PRESETS} / ${BB_PRESET_LIST[0]?.name}`,
-    );
+    const starters = BB_PRESET_LIST.filter((p) => p.name.endsWith(' inspired'));
+    check('distinct kit drives', starters.map(p=>p.driveRpm).join(',') === '286,273,303');
+    check('kit cards lead the list', BB_REAL_PRESETS === 3 && BB_STARTER_BOTS.every((p,i) => BB_PRESET_LIST[i] === p));
     check(
       'the module slot offers that list',
       (moduleFor('biobuzz').presets?.list ?? []).map((p) => p.name).join(',') === BB_PRESET_LIST.map((p) => p.name).join(','),
@@ -608,7 +596,7 @@ export function coreChecks(check: Check): void {
       bbConfigSummary(p),
     ]);
     const hits = shown.filter((t) => VENDOR.test(t));
-    check('no vendor name in any preset name, team name, card line or summary', hits.length === 0, hits.join(' | '));
+    check('vendor names only appear on explicitly inspired profiles', hits.length === 3 && hits.every(n=>n.endsWith(' inspired')), hits.join(' | '));
     // not vacuous: the sweep read real text for every card, and there is more than one card
     check(
       '...and the sweep actually read every card',
@@ -627,10 +615,10 @@ export function coreChecks(check: Check): void {
     const until = Date.parse(`${SPONSOR.term.until}T00:00:00Z`);
     const inside = from + (until - from) / 2;
     const after = until + 24 * 3600e3;
-    check('the sponsor is live mid-term (else the next check proves nothing)', sponsorActive(inside));
+    check('Symphony builds default to no sponsor', !sponsorActive(inside));
     check(
-      'inside the term the Box Tube carries OFFSET™',
-      bbLiftKindLabel('vslide', inside).includes('OFFSET™'),
+      'the Box Tube has no inherited sponsorship',
+      !bbLiftKindLabel('vslide', inside).includes('OFFSET™'),
       bbLiftKindLabel('vslide', inside),
     );
     check(

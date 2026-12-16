@@ -4,8 +4,8 @@ const https = require('https');
 const fs = require('fs');
 const lanHost = require('./lanHost.cjs');
 
-const SITE = 'https://www.playdsim.com';
-const LATEST_API = 'https://api.github.com/repos/genius0412/dsim/releases/latest';
+const SITE = 'https://github.com/Cole-Weems/Symphony-sim';
+const LATEST_API = 'https://api.github.com/repos/Cole-Weems/Symphony-sim/releases/latest';
 
 /**
  * THE SPLASH. See electron/splash.html for what it says and why.
@@ -75,7 +75,7 @@ function createWindow() {
     // tracks --ds-bg in src/ui/shell.css (and THEME_BG in src/theme.ts) — otherwise
     // the window flashes the wrong ground before the renderer first paints.
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#20262c' : '#f9faf7',
-    title: 'DSIM',
+    title: 'Symphony Sim',
   });
 
   // External links in the app all use target=_blank / window.open — send those to
@@ -125,43 +125,7 @@ function loadLocal(win) {
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 }
 
-async function loadApp(win) {
-  if (await siteReachable()) {
-    // loadURL rejects if the page fails to load; ERR_ABORTED is a benign
-    // client-side navigation (e.g. the SPA taking over), not a real failure.
-    win.loadURL(SITE).catch((e) => {
-      if (!e || e.code !== 'ERR_ABORTED') loadLocal(win);
-    });
-  } else {
-    loadLocal(win);
-  }
-}
-
-// A short HEAD probe so a truly-offline launch falls back to the bundle FAST
-// instead of waiting out a TCP timeout. Resolves true only on an actual HTTP
-// response from the site (any < 500 status = reachable).
-function siteReachable() {
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = (v) => {
-      if (!done) {
-        done = true;
-        resolve(v);
-      }
-    };
-    const req = https.request(
-      `${SITE}/version.json`,
-      { method: 'HEAD', timeout: 2500, headers: { 'User-Agent': 'DSIM-desktop' } },
-      (res) => {
-        res.resume();
-        finish(res.statusCode > 0 && res.statusCode < 500);
-      },
-    );
-    req.on('timeout', () => req.destroy());
-    req.on('error', () => finish(false));
-    req.end();
-  });
-}
+async function loadApp(win) { return loadLocal(win); }
 
 // ---- persisted preferences (userData) -----------------------------------
 //
@@ -240,7 +204,7 @@ function fetchLatestTag() {
   return new Promise((resolve, reject) => {
     const req = https.get(
       LATEST_API,
-      { headers: { 'User-Agent': 'DSIM-desktop', Accept: 'application/vnd.github+json' }, timeout: 8000 },
+      { headers: { 'User-Agent': 'SymphonySim-desktop', Accept: 'application/vnd.github+json' }, timeout: 8000 },
       (res) => {
         if (res.statusCode !== 200) {
           res.resume();
@@ -280,7 +244,7 @@ async function promptUpdate(interactive) {
       dialog.showMessageBox({
         type: 'warning',
         message: 'Could not check for updates',
-        detail: 'Please try again later, or visit playdsim.com.',
+        detail: 'Please try again later, or visit the Symphony Sim releases page.',
         buttons: ['OK'],
       });
     }
@@ -289,18 +253,18 @@ async function promptUpdate(interactive) {
   if (r.updateAvailable) {
     const { response } = await dialog.showMessageBox({
       type: 'info',
-      message: `A new version of DSIM is available (${r.latest}).`,
+      message: `A new version of Symphony Sim is available (${r.latest}).`,
       detail: `You have ${r.current}. Open the download page to update?`,
       buttons: ['Download', 'Later'],
       defaultId: 0,
       cancelId: 1,
     });
-    if (response === 0) shell.openExternal(`${SITE}/download`);
+    if (response === 0) shell.openExternal(`${SITE}/releases/latest`);
   } else if (interactive) {
     dialog.showMessageBox({
       type: 'info',
       message: 'You’re up to date.',
-      detail: `DSIM ${r.current} is the latest version.`,
+      detail: `Symphony Sim ${r.current} is the latest version.`,
       buttons: ['OK'],
     });
   }
@@ -314,7 +278,7 @@ ipcMain.handle('dsim:setAuto', (_e, v) => {
   setAutoCheck(v);
   return getAutoCheck();
 });
-ipcMain.handle('dsim:openDownload', () => shell.openExternal(`${SITE}/download`));
+ipcMain.handle('dsim:openDownload', () => shell.openExternal(`${SITE}/releases/latest`));
 
 /**
  * GOOGLE SIGN-IN IN A POP-UP (owner, 2026-09-24: on the desktop app "clicking on the log in with
@@ -439,7 +403,7 @@ function buildMenu() {
       role: 'help',
       submenu: [
         ...(isMac ? [] : [checkItem, { type: 'separator' }]),
-        { label: 'DSIM on the web', click: () => shell.openExternal(SITE) },
+        { label: 'Symphony Sim on the web', click: () => shell.openExternal(SITE) },
       ],
     },
   ];

@@ -1,3 +1,6 @@
+import type { ScoreHistory } from '../scoreHistory';
+import { StationReport } from './Station';
+import type { PracticeStation } from '../station';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { HudSnapshot, EloResultRow } from '../game';
 import { appChannel, lanActive } from '../net/env';
@@ -634,6 +637,8 @@ export function Results({
   onBackToLobby,
   onExit,
   matchResult,
+  practiceScores,
+  station,
   practiceRun,
   recordResult,
   signedIn,
@@ -675,6 +680,8 @@ export function Results({
    * score was witnessed. Nothing witnessed it — that is what offline means — and the replay is
    * offered on exactly those terms.
    */
+  practiceScores?: ScoreHistory | null;
+  station?: PracticeStation | null;
   practiceRun: { replay: Replay; result: ReplayResult } | null;
   /** record run's leaderboard standing, or null until the server's recordResult
    * lands (or forever if anonymous) */
@@ -937,7 +944,9 @@ export function Results({
         <header className="resx-bar">
           <span className="resx-eyebrow">{modeLabel}</span>
           <h2 className="resx-title">{revealed ? 'MATCH RESULTS' : 'FINAL SCORE'}</h2>
-          <span className="resx-season">{season}</span>
+          {practiceScores && final ? (
+            <StationReport station={station} history={practiceScores} />
+          ) : <span className="resx-season">{season}</span>}
         </header>
         {!revealed && <ResultsWait lost={lost} onExit={onExit} />}
         {phase !== 'wait' &&
