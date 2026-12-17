@@ -1,3 +1,4 @@
+import { loadStationDraft, saveStationDraft } from './stationDraft';
 import { saveBlob } from './saveBlob';
 import type { ScoreHistory } from '../scoreHistory';
 import { useEffect, useState } from 'react';
@@ -5,14 +6,20 @@ import type { GameController } from '../game';
 import { ACTIONS, validRoutine, connectedPads, PracticeStation, type Step, type Fault } from '../station';
 
 export function SetupStation({ game }: { game: GameController }) {
-  const [steps, setSteps] = useState<Step[]>([]);
+  const season = game.getHud().game;
+  const [draft] = useState(() => loadStationDraft(season));
+  const [steps, setSteps] = useState<Step[]>(draft.steps);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [battery, setBattery] = useState(12.8);
+  const [battery, setBattery] = useState(draft.battery);
+  const [saved, setSaved] = useState(true);
+  useEffect(() => {
+    if (validRoutine(steps)) setSaved(saveStationDraft(season, { steps, battery }));
+  }, [season, steps, battery]);
   const [mode, setMode] = useState<'auto' | 'teleop'>('auto');
   const [, refresh] = useState(0);
   useEffect(() => {
-    const id = window.setInterval(() => refresh(v => v + 1), 250);
+    const id = window.setInterval(() => refresh((v) => v + 1), 250);
     return () => window.clearInterval(id);
   }, []);
   const pads = connectedPads()
@@ -29,17 +36,27 @@ export function SetupStation({ game }: { game: GameController }) {
       }}
     >
       <summary>FTC Driver Station · Simulator</summary>
-      <div style={{background:'#202124',color:'#fff',padding:12,borderRadius:4}}>
+      <div className="sym-controller">
         <strong>Robot Controller · Virtual Control Hub</strong>
         <p>Connected (simulation) · {battery.toFixed(1)} V</p>
-        <div style={{display:'flex',gap:8}}>
-          <button disabled={!!station} aria-pressed={mode === 'auto'} onClick={() => setMode('auto')}>AUTONOMOUS</button>
-          <button disabled={!!station} aria-pressed={mode === 'teleop'} onClick={() => setMode('teleop')}>TELEOP</button>
+        <div className="sym-modes">
+          <button disabled={!!station} aria-pressed={mode === 'auto'} onClick={() => setMode('auto')}>
+            AUTONOMOUS
+          </button>
+          <button disabled={!!station} aria-pressed={mode === 'teleop'} onClick={() => setMode('teleop')}>
+            TELEOP
+          </button>
         </div>
         <p>OpMode: {mode === 'auto' ? 'Custom timed autonomous' : 'Manual drive · match practice'}</p>
-        <p>Gamepad 1: {pads[0] === undefined ? 'Keyboard / touch' : 'Connected'} · Gamepad 2: {pads[1] === undefined ? 'Not assigned' : 'Connected'}</p>
+        <p>
+          Gamepad 1: {pads[0] === undefined ? 'Keyboard / touch' : 'Connected'} · Gamepad 2:{' '}
+          {pads[1] === undefined ? 'Not assigned' : 'Connected'}
+        </p>
         <p>Status: {station ? 'INIT complete · ready to play' : 'Select OpMode and press INIT'}</p>
       </div>
+      <p>
+        {saved ? 'Setup remembered on this device' : 'Storage unavailable · save AUTO to keep your routine'}
+      </p>
       <p>Robot-centric · manual mechanisms · replaces imported AUTO</p>
       <p>
         {pads.length ? 'Driver pad ' + (pads[0] + 1) : 'Keyboard / touch'} ·{' '}
@@ -153,13 +170,16 @@ export function SetupStation({ game }: { game: GameController }) {
 export function LiveStation({ station: s }: { station: PracticeStation }) {
   const [, refresh] = useState(0);
   useEffect(() => {
-    const id = window.setInterval(() => refresh(v => v + 1), 100);
+    const id = window.setInterval(() => refresh((v) => v + 1), 100);
     return () => window.clearInterval(id);
   }, []);
   return (
-    <aside className="sym-live" style={{background:'#202124',color:'#fff',padding:12}}>
+    <aside className="sym-live">
       <div>FTC Driver Station · Virtual Control Hub</div>
-      <div>Gamepad 1: {s.pads.length ? 'Assigned' : 'Keyboard / touch'} · Gamepad 2: {s.pads.length > 1 ? 'Assigned' : 'Not assigned'}</div>
+      <div>
+        Gamepad 1: {s.pads.length ? 'Assigned' : 'Keyboard / touch'} · Gamepad 2:{' '}
+        {s.pads.length > 1 ? 'Assigned' : 'Not assigned'}
+      </div>
       <div>Telemetry · {s.fault === 'link' ? 'Connection lost' : 'Simulated connection'}</div>
       <strong>
         {s.state.toUpperCase()} · {s.volts.toFixed(1)} V / {s.amps.toFixed(1)} A est.
@@ -169,7 +189,7 @@ export function LiveStation({ station: s }: { station: PracticeStation }) {
           STOP
         </button>
       ) : (
-        <span>Restart to rearm</span>
+        <span>{s.stopReason} · Restart to rearm</span>
       )}
       <details>
         <summary>Telemetry & faults</summary>
@@ -218,11 +238,12 @@ export function StationReport({
       <details>
         <summary>Scoring log</summary>
         <span className="sym-log">
-          <strong>Match ticks · 60 per second</strong>
+          <strong>Match time · minutes and seconds</strong>
           {!history.changes.length && <span>No score changes</span>}
           {history.changes.map((e) => (
             <span key={e.tick + e.alliance}>
-              {e.tick} · {e.phase} · {e.alliance} {e.delta > 0 ? '+' : ''}
+              {Math.floor(e.tick / 3600)}:{String(Math.floor(e.tick / 60) % 60).padStart(2, '0')} · {e.phase}{' '}
+              · {e.alliance} {e.delta > 0 ? '+' : ''}
               {e.delta} → {e.total} · {e.categories}
             </span>
           ))}

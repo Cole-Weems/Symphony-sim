@@ -58,13 +58,8 @@ export class ScoreHistory {
       const score = world.match.scores[alliance];
       const prior = this.previous[alliance];
       const delta = score.total - this.totals[alliance];
-      if (
-        !delta &&
-        Number(!!score.voided) === (prior.Voided ?? 0) &&
-        score.foulPoints === (prior['Foul credit'] ?? 0)
-      )
-        continue;
       const now = lines(world, alliance);
+      if (!delta && Object.keys(now).every(key => now[key] === (prior[key] ?? 0))) continue;
       const categories = Object.keys(now)
         .filter((key) => now[key] !== (prior[key] ?? 0))
         .map((key) => (key === 'Voided' ? 'Card ruling' : key))

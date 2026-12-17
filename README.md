@@ -24,6 +24,7 @@ This training feature is local. It does not connect to physical FTC hardware.
 1. Connect gamepads before pressing INIT. The first connected pad drives. With two pads,
    the second controls mechanisms using the configured bindings. Keyboard controls also work.
 2. Choose a battery and add up to 12 timed actions totaling at most 30 seconds.
+   Your valid routine and battery choice are remembered per season on this device.
    Save or load the sequence as versioned JSON. With no actions the robot waits through AUTO.
 3. Press INIT, then PLAY. This run uses robot-centric manual mechanisms, disables automatic
    assists and replaces any imported DECODE path. Release all controls before TeleOp.

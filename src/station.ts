@@ -16,7 +16,7 @@ export function validRoutine(data: unknown): data is Step[] {
       !ACTIONS.includes(step.action) ||
       !Number.isFinite(step.seconds) ||
       step.seconds < 0.1 ||
-      !Number.isInteger(step.seconds * 10)
+      Math.abs(step.seconds * 10 - Math.round(step.seconds * 10)) > 1e-8
     )
       return false;
     ticks += Math.round(step.seconds / SIM_DT);
@@ -55,12 +55,15 @@ export function autoCommand(steps: Step[], tick: number): RobotCommand {
 }
 
 export function connectedPads() {
-  return Array.from(navigator.getGamepads?.() ?? []).filter((p): p is Gamepad => !!p?.connected);
+  return Array.from(typeof navigator === 'undefined' ? [] : (navigator.getGamepads?.() ?? [])).filter(
+    (p): p is Gamepad => !!p?.connected,
+  );
 }
 
 export class PracticeStation {
   state: 'ready' | 'running' | 'stopped' = 'ready';
   fault: Fault = 'none';
+  stopReason = '';
   private autoTick = 0;
   private armed = false;
   private charge = 0;
@@ -88,23 +91,35 @@ export class PracticeStation {
     readonly battery: number,
     readonly pads: number[],
   ) {
+    if (
+      !validRoutine(steps) ||
+      ![10.8, 12.8].includes(battery) ||
+      pads.length > 2 ||
+      new Set(pads).size !== pads.length ||
+      pads.some((p) => !Number.isInteger(p) || p < 0)
+    )
+      throw new Error('Invalid station configuration');
+    this.steps = steps.map((step) => ({ ...step }));
+    this.pads = [...pads];
     this.volts = battery;
   }
 
-  stop() {
+  stop(reason = 'Operator pressed STOP') {
+    if (this.state !== 'stopped') this.stopReason = reason;
     this.state = 'stopped';
   }
 
   checkLink(pads: number[], focused: boolean) {
-    if (!focused || this.pads.some((id, i) => pads[i] !== id)) {
+    if (!focused || this.pads.some((id) => !pads.includes(id))) {
       this.fault = 'link';
-      this.stop();
+      this.stop(focused ? 'Controller disconnected' : 'Window lost focus');
     }
   }
 
   command(phase: World['match']['phase'], input: RobotCommand): RobotCommand {
     let cmd = neutral();
-    if (this.fault === 'link' || phase === 'post') this.stop();
+    if (this.fault === 'link') this.stop('Communication lost');
+    if (phase === 'post') this.stop('Match complete');
     if (this.state === 'running') {
       if (phase === 'auto') cmd = autoCommand(this.steps, this.autoTick++);
       if (phase === 'teleop') {

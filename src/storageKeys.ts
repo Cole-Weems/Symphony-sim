@@ -65,6 +65,7 @@ export interface StorageKeyEntry {
 // literal without parsing TypeScript.
 
 /** `GameSettings` — the whole tuned setup, and the one key that also syncs to an account */
+export const STATION_DRAFT_KEY = 'symphony.station.drafts.v1';
 export const SETTINGS_KEY = 'decodesim.settings.v1';
 /** light / dark / follow-the-OS (`src/theme.ts`, and `index.html`'s first-paint stamp) */
 export const THEME_KEY = 'decodesim.theme';
@@ -126,6 +127,13 @@ export const DISCORD_INSTANCE_KEY = 'decodesim.discordInstance.v1';
  * here has a server-side expiry, because nothing here is on a server.
  */
 export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
+  {
+    key: STATION_DRAFT_KEY,
+    storage: 'local',
+    purpose: 'Your autonomous routine and practice battery choice for each season.',
+    retention: 'Until you clear site data.',
+    category: 'preference',
+  },
   {
     key: ACTIVE_GAME_KEY,
     storage: 'local',

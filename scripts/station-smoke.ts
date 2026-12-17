@@ -1,5 +1,14 @@
+import { readStationDrafts, loadStationDraft, saveStationDraft } from '../src/ui/stationDraft';
+import { STATION_DRAFT_KEY } from '../src/storageKeys';
 import assert from 'node:assert/strict';
-import { STATION_ASSISTS, validRoutine, PracticeStation, autoCommand, neutral } from '../src/station';
+import {
+  STATION_ASSISTS,
+  validRoutine,
+  type Step,
+  PracticeStation,
+  autoCommand,
+  neutral,
+} from '../src/station';
 import { initPhysics } from '../src/sim/physicsEngine';
 import { initPhysics3d } from '../src/games/biobuzz/sim3d/engine';
 import { ScoreHistory } from '../src/scoreHistory';
@@ -36,6 +45,54 @@ assert.ok(validRoutine(steps));
 assert.ok(!validRoutine([{ action: 'turn', seconds: 31 }]));
 assert.ok(!validRoutine([{ action: 'eval', seconds: 1 }]));
 assert.ok(!validRoutine(Array(13).fill(steps[0])));
+
+assert.ok(validRoutine([{ action: 'wait', seconds: 0.1 + 0.2 }]));
+for (const seconds of [NaN, Infinity, -1, 0, 0.15]) assert.ok(!validRoutine([{ action: 'wait', seconds }]));
+assert.throws(() => new PracticeStation([{ action: 'wait', seconds: 31 }], 12.8, []));
+assert.throws(() => new PracticeStation([], 12.8, [1, 1]));
+assert.throws(() => new PracticeStation([], 0, []));
+const mutableSteps = [{ action: 'wait', seconds: 1 }] as Step[];
+const independent = new PracticeStation(mutableSteps, 12.8, [2]);
+mutableSteps[0].seconds = 30;
+assert.equal(independent.steps[0].seconds, 1);
+independent.checkLink([0, 2], true);
+assert.equal(independent.state, 'ready');
+independent.checkLink([0, 2], false);
+assert.equal(independent.stopReason, 'Window lost focus');
+independent.stop('Match complete');
+assert.equal(independent.stopReason, 'Window lost focus');
+const storage = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+  },
+});
+assert.ok(saveStationDraft('decode', { steps: [...steps], battery: 12.8 }));
+assert.ok(saveStationDraft('biobuzz', { steps: [], battery: 10.8 }));
+assert.deepEqual(loadStationDraft('decode').steps, steps);
+assert.equal(loadStationDraft('biobuzz').battery, 10.8);
+assert.equal(loadStationDraft('chain').battery, 12.8);
+assert.ok(!saveStationDraft('decode', { steps: [], battery: 3 }));
+assert.deepEqual(readStationDrafts('{'), {});
+storage.set(
+  STATION_DRAFT_KEY,
+  JSON.stringify({
+    version: 1,
+    drafts: { decode: { steps: [{ action: 'eval', seconds: 1 }], battery: 12.8 } },
+  }),
+);
+assert.deepEqual(loadStationDraft('decode'), { steps: [], battery: 12.8 });
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  get: () => {
+    throw Error('Denied');
+  },
+});
+assert.deepEqual(loadStationDraft('decode'), { steps: [], battery: 12.8 });
+assert.equal(saveStationDraft('decode', { steps: [], battery: 12.8 }), false);
+console.log('PASS validation, independent routines, disconnects and per-season storage');
 await initPhysics();
 await initPhysics3d();
 for (const [game, physics] of [
@@ -74,5 +131,16 @@ for (const [game, physics] of [
   assert.ok(history.observe(run.world));
   assert.equal(history.changes.at(-1)?.delta, -5);
   assert.match(history.rows().at(-1)!, /Foul credit/);
+  if (game === 'decode') {
+    const latest = new ScoreHistory();
+    const br = run.world.match.scores.blue;
+    latest.observe(run.world);
+    br.depot += 1;
+    br.base -= 1;
+    assert.ok(latest.observe(run.world));
+    assert.equal(latest.changes.at(-1)?.delta, 0);
+    assert.match(latest.changes.at(-1)!.categories, /Depot.*Base/);
+    assert.equal(latest.observe(run.world), false);
+  }
   console.log('PASS', game, physics, 'AUTO, stop, telemetry and replay');
 }

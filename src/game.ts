@@ -481,6 +481,8 @@ export class GameController {
   station: PracticeStation | null = null;
   practiceScores: ScoreHistory | null = null;
   editingStation = false;
+  private onStationBlur = () => { this.station?.checkLink([], false); };
+  private onStationVisibility = () => { if (document.hidden) this.onStationBlur(); };
   private world: World;
   private readonly input: InputManager;
   private readonly renderer = new Renderer();
@@ -1050,6 +1052,8 @@ export class GameController {
     this.seedActionAudio();
     session?.onRestart(() => this.rebuildFromNet());
     this.input.attach();
+    window.addEventListener('blur', this.onStationBlur);
+    document.addEventListener('visibilitychange', this.onStationVisibility);
     window.addEventListener('resize', this.onResize);
     // The window `resize` event is not enough on its own: the ad columns flanking
     // the field appear and disappear WITHOUT the window changing size (the supporter
@@ -3623,6 +3627,8 @@ export class GameController {
     cancelAnimationFrame(this.raf);
     if (this.simTimer) window.clearInterval(this.simTimer);
     this.input.detach();
+    window.removeEventListener('blur', this.onStationBlur);
+    document.removeEventListener('visibilitychange', this.onStationVisibility);
     window.removeEventListener('resize', this.onResize);
     this.canvasObserver?.disconnect();
     this.hudBandObserver?.disconnect();

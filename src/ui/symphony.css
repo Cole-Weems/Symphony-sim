@@ -239,3 +239,11 @@
   .sym-robot {display:none}
   .sym-machine {grid-template-columns:minmax(0,1fr)}
 }
+
+.sym-controller {
+  background: var(--sym-console);
+  color: var(--sym-ink);
+  padding: 12px;
+  border-radius: var(--ds-round-sm);
+}
+.sym-modes { display: flex; gap: 8px; }

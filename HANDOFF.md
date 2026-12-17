@@ -1,3 +1,16 @@
+# Symphony Sim - practice reliability improvements
+
+- Production at https://symphony-sim.vercel.app, linked to main in Cole's Vercel team.
+- Removed inherited static AdSense loader. Ads remain opt-in through the existing env gate.
+- Per-season station drafts persist locally through the registered storage inventory.
+- Routine validation tolerates decimal representation and rejects malformed constructor input.
+- Focus and hidden-tab events latch STOP immediately, with a visible reason.
+- Score history includes category transfers whose net delta is zero.
+- Validated with station smoke in all four game/physics combinations, browser persistence and
+  STOP checks, build, server types, UI/docs audits, bundle and contrast checks.
+- Full shared smoke suite was not repeated for this pass. Multiplayer station control and
+  calibrated hardware remain future work.
+
 # Symphony Sim - practice station milestone
 
 Independent fork under the original noncommercial terms. See README for the local workflow.
