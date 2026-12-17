@@ -34,11 +34,28 @@ This training feature is local. It does not connect to physical FTC hardware.
 5. At match end, inspect the scoring log or download the score history and telemetry CSV.
    The replay records effective commands. It does not reproduce station diagnostics.
 
-**Model limits.** The battery, current and encoder readings are estimates. The BIOBUZZ
-goBILDA, REV DUO and AndyMark profiles approximate published drivetrain configurations
-using the research in commit `d279948c`. They share the simulator's generic scoring
-mechanism. These are not manufacturer-verified replicas. A Studica base requires
-support for launcher-free configurations and a lower drivetrain speed range.
+### BIOBUZZ StarterBots
+
+Choose BIOBUZZ → Garage → Robot → StarterBots. The four cards apply the hardware
+while keeping your own robot and team name. The same builds run in 2D and 3D.
+
+| Build | Drive | Practice behavior |
+| --- | --- | --- |
+| goBILDA StarterBot | 96 mm, 312 RPM | Gecko flywheel feeds one piece every 0.35 s |
+| REV DUO StarterBot | 90 mm, 318 RPM | Servo gate meters one piece every 0.48 s |
+| AndyMark Robits | 4 in, 19.2:1 | Catapult rewinds for 0.85 s between shots |
+| Studica Trainer | 100 mm, 50.9:1 | Collect from the floor with a fixed low gear and no launcher |
+
+The first three turn the chassis to aim. Hold fire within 36 inches of the target
+from the launch edge. The training base starts with its four pieces on the tiles.
+Select a launcher in Build to convert it to a scoring robot.
+
+**Model limits.** These independent kit simulations use the guide notes in commit
+`d279948c`. The RPM dial is normalized for wheel diameter. Dimensions, mechanism timing,
+mass, battery, current and encoder readings are estimates. The flywheels and catapult
+share a ballistic solver. All kits use the simulator's tank and sweeper models.
+The REV poker and manual Robits hood adjustment are omitted. Studica represents
+the pre-kickoff training guide. No manufacturer has verified the simulations.
 
 The visual station includes Settings, Restart Robot, Configure Robot, Program & Manage,
 Self Inspect, About and Exit. Settings offers virtual pairing, a station name and color schemes.

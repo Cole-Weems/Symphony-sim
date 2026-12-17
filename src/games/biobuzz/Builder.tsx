@@ -22,6 +22,7 @@ import {
   occupiedCells,
 } from './mounts';
 import {
+  BB_FEEDS, type BbFeed,
   BB_INTAKE_KINDS,
   BB_LIFT_KINDS,
   BB_LIFT_POSITIONS,
@@ -44,7 +45,7 @@ import {
   BB_INTAKE_LABELS,
   BB_INTAKE_MOUNT_LABELS,
   BB_MODE_BLURBS,
-  BB_MODE_LABELS,
+  bbLauncherBlurb, BB_MODE_LABELS,
   BB_MOUNT_POS_LABELS,
   bbLiftKindLabel,
 } from './labels';
@@ -502,14 +503,24 @@ export function BiobuzzBuilder({ spec, setSpec }: BiobuzzBuilderProps) {
         {BB_SCORE_MODES.map((m) => (
           <button
             key={m}
-            className={`ds-opt ${launcher.kind === m ? 'on' : ''}`}
-            aria-pressed={launcher.kind === m}
+            className={`ds-opt ${!launcher.feed && launcher.kind === m ? 'on' : ''}`}
+            aria-pressed={!launcher.feed && launcher.kind === m}
             onClick={() => pickLauncher(m)}
           >
             <span className="ot">{BB_MODE_LABELS[m]}</span>
             <span className="od">{BB_MODE_BLURBS[m]}</span>
           </button>
         ))}
+        {(Object.keys(BB_FEEDS) as BbFeed[]).map((feed) => {
+          const next = { kind: 'dumper', mount: launcher.mount, hoodDeg: launcher.hoodDeg, feed } as const;
+          return (
+            <button key={feed} className={`ds-opt ${launcher.feed === feed ? 'on' : ''}`}
+              aria-pressed={launcher.feed === feed} onClick={() => send(next, lift)}>
+              <span className="ot">{BB_FEEDS[feed].name}</span>
+              <span className="od">{bbLauncherBlurb(next)}</span>
+            </button>
+          );
+        })}
       </div>
       {/* The mount means a different thing per launcher, so it is a different picker.
           SINGLE TURRET: where the turret is BOLTED. It aims itself, so this is a position, not
@@ -555,7 +566,7 @@ export function BiobuzzBuilder({ spec, setSpec }: BiobuzzBuilderProps) {
           />
         </div>
       )}
-      {launcher.kind === 'dumper' && (
+      {launcher.kind === 'dumper' && launcher.feed !== 'trainer' && (
         // FOUR targets on the same nine-cell chassis. The corners and the centre are drawn as
         // frame rather than left out: a dumper's launch line spans a whole side, so a corner is
         // not a place it can be built, and showing the frame is what says so.
@@ -573,7 +584,7 @@ export function BiobuzzBuilder({ spec, setSpec }: BiobuzzBuilderProps) {
           ONLY THE DUMPER SAYS SO. Its line carries a NUMBER that is nowhere else on the screen;
           the turret's said that the control it does not have is not needed, which is a sentence
           about an absence (`docs/ui-standard.md` §8). */}
-      {!bbIsTurreted(launcher) && (
+      {!launcher.feed && !bbIsTurreted(launcher) && (
         <p className="ds-hint">Lobs its load from up to {BB_DUMP_MAX_DIST} in away.</p>
       )}
 

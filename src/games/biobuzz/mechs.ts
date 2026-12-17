@@ -58,7 +58,18 @@ export const BB_LIFT_KINDS = ['vslide'] as const;
 export type BbLiftKind = (typeof BB_LIFT_KINDS)[number];
 
 /** THE LAUNCHER SLOT. MANDATORY (owner ruling 2026-09-12): every BIOBUZZ build carries one. */
+// Fixed feeds share the edge-mounted ballistic solver. Missing feed preserves legacy dumps.
+// Estimated seconds between shots, including servo travel or elastic arm rewind.
+export const BB_FEEDS = {
+  gecko: { name: 'Gecko flywheel', cycle: 0.35 },
+  duo: { name: 'Servo-gated flywheel', cycle: 0.48 },
+  robits: { name: 'Elastic catapult', cycle: 0.85 },
+  trainer: { name: 'Intake only', cycle: 0 },
+} as const;
+export type BbFeed = keyof typeof BB_FEEDS;
+export const BB_TRAINER_RPM = 114;
 export interface BbLauncherSpec {
+  feed?: BbFeed;
   kind: BbScoreMode;
   /** where it is bolted. A TURRET may sit at any of the nine positions (it aims itself, so the
    * mount is an origin, not a facing); a TURRETLESS launcher (the dumper) fires along a LINE

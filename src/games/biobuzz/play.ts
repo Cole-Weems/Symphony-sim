@@ -1291,6 +1291,8 @@ export function bbDumpShotEnters(
   dt: number,
   traceMid?: BbFlightTrace,
 ): boolean {
+  // Test exactly the release that bbLaunch will make, including single-seat kits.
+  if (bbLauncherOf(r.spec, BB_HOOD_DEFAULT_DEG).feed) n = Math.min(n, 1);
   // A DUMPER TURNS THE WHOLE ROBOT, and nothing fires until the chassis is there.
   const want = bbAimHeading(r, target);
   if (want === null || Math.abs(wrapAngle(want - r.heading)) >= BB_AIM_TOL) return false;

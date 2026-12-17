@@ -1,7 +1,7 @@
 import type { RobotSpec } from '../../types';
 import { BB_DEFAULT_SCORE_MODE, BB_HOOD_DEFAULT_DEG, BB_PRESETS, BB_STORAGE_MAX, bbMassLimits } from './config';
 import { bbIntakeMountOf, bbShooterMountOf } from './mounts';
-import { type BbMechSpec, bbLauncherOf, bbLiftOf } from './mechs';
+import { BB_TRAINER_RPM, bbIntakeKindOf, type BbFeed, type BbMechSpec, bbLauncherOf, bbLiftOf } from './mechs';
 import { bbCoerceSpec } from './robotConfig';
 
 /**
@@ -15,101 +15,31 @@ import { bbCoerceSpec } from './robotConfig';
  * `bbCoerceSpec` reaches the spawn chokepoint), so the display list lives here and the
  * coercer's base stays where the leaf can see it.
  *
- * Drive approximations from the research in d279948c. All three use the sim's
- * generic dumper, not the manufacturer scoring mechanisms. No Studica profile
- * until launcher-less builds and sub-200 effective RPM are supported.
- *
- * ⚠️ WHAT IS SOURCED AND WHAT IS NOT. Kit documentation publishes drivetrain topology, motors
- * and wheel sizes; it does not publish an overall footprint, a height or a weight. So the
- * footprint below is `APPROX` and the mass is the sim's own floor (see `BB_STARTER_BOTS`) —
- * the only card on the list that sits on it, which is the honest answer for a robot nobody
- * publishes a weight for.
- *
- * ── HOW `driveRpm` IS DERIVED (this is not a gearmotor's RPM) ───────────────
- * `RobotSpec.driveRpm` is not a real wheel RPM: `SPEED_PER_RPM` is normalised to a 104 mm
- * reference wheel (`src/config.ts`), so the sim's speed is `SPEED_PER_RPM · driveRpm ·
- * speedMult`. Entering a published RPM directly would overstate a robot that does not run a
- * 104 mm wheel, so the entry converts:
- *
- *     free speed (in/s) = π · (wheel_mm / 25.4) · motor_rpm / 60
- *     driveRpm          = free speed / (SPEED_PER_RPM · speedMult)
- *
- * These are FREE speeds; `SPEED_PER_RPM` already carries a 0.95 loaded-efficiency factor, so
- * they remain a few percent optimistic — the same optimism every other preset in the repo has.
- *
- * ── THE MECHANISM LOADOUT (`bbMech`) ────────────────────────────────────────
- * The StarterBot carries an explicit `bbMech` rather than leaning on `coerceBiobuzzSpec`'s
- * migration from `scoreMode`/`shooterMount`, so its loadout is a fact you can read off the
- * object rather than one you have to trust a coercer to derive.
+ * Drive conversions and mechanisms follow the kit guide notes archived in d279948c.
+ * Free speed = pi * wheel diameter (in) * motor RPM / 60. Divide by the sim's
+ * 0.20367 in/s per RPM and 1.06 tank multiplier. Footprints and cycles are estimates.
  */
 
-/** the assists a StarterBot loads with. A rookie build is robot-centric and fully assisted:
- * these are the robots a new player picks, and the point of them is to drive well immediately.
- * Same set the archetype demos use. */
-const BB_STARTER_ASSISTS = {
-  fieldCentric: false,
-  aimAssist: true,
-  autoIntake: true,
-  autoFire: false, // BIOBUZZ has no auto-fire — Aim Assist gates the driver's own fire
-} as const;
+function kit(name: string, teamName: string, feed: BbFeed, driveRpm: number, length: number, width: number): RobotSpec {
+  const spec: RobotSpec = {
+    name, teamName, teamNumber: 0, length, width, driveRpm, drivetrain: 'tank',
+    intake: 'sloped', massLb: 0, flywheelInertia: 0, canSort: false,
+    scoreMode: 'dumper', intakeMount: 'front', shooterMount: 'front', ballStorage: BB_STORAGE_MAX,
+    bbMech: {
+      launcher: { kind: 'dumper', feed, mount: 'front', hoodDeg: BB_HOOD_DEFAULT_DEG },
+      lift: null, intake: { kind: 'sweeper' },
+    },
+    assists: { fieldCentric: false, aimAssist: feed !== 'trainer', autoIntake: true, autoFire: false },
+  };
+  return bbCoerceSpec({ ...spec, massLb: bbMassLimits(spec).min });
+}
 
-/**
- * The hopper is capped at FOUR elements (owner ruling 2026-09-12, `BB_STORAGE_MAX`), and the
- * StarterBot is built to it. The field stages exactly 4 pre-loaded per robot (§10.3.1).
- *
- * Read from `BB_STORAGE_MAX` rather than written as `4` here: two independent spellings of one
- * number is how they drift apart.
- */
-const BB_G407_CAP = BB_STORAGE_MAX;
-
-/** The StarterBot, as a BUILD. Mass and the legacy mirrors are filled in below. */
-const BB_STARTER_BUILDS: readonly RobotSpec[] = [
-  {
-    // ── StarterBot: the common rookie kit shape ──────────────────────────────
-    // A 6WD drop-centre tank: four driven traction wheels chained per side plus two undriven
-    // omni wheels at the dropped centre, one gearmotor a side. A single chassis-fixed launcher
-    // over the front, fed by a front sweeper. No Box Tube — the kit has no placement mechanism.
-    //   driveRpm: a 96 mm wheel on a ~312 rpm drive gearmotor,
-    //             π·(96/25.4)·312/60 = 61.7 in/s ÷ (0.20367 · 1.06 tank) = 286
-    // The launcher is modelled as a front DUMPER at the default hood: chassis-fixed, so the
-    // robot turns to aim, and it carries both POLLEN and NECTAR.
-    name: 'goBILDA inspired', teamName: 'Kit robot · 6WD tank', teamNumber: 0,
-    length: 15, width: 16, // APPROX — kit side rails are ~15"; no kit publishes a width
-    intake: 'sloped', massLb: 0, drivetrain: 'tank',
-    driveRpm: 286, flywheelInertia: 0, canSort: false,
-    scoreMode: 'dumper',
-    intakeMount: 'front', shooterMount: 'front',
-    ballStorage: BB_G407_CAP,
-    bbMech: { launcher: { kind: 'dumper', mount: 'front', hoodDeg: BB_HOOD_DEFAULT_DEG }, lift: null },
-    assists: { ...BB_STARTER_ASSISTS },
-  },
-] as const;
-
-/**
- * The StarterBot, with MASS derived rather than typed and the whole build run through the ONE
- * coercion chokepoint.
- *
- * MASS. No kit publishes a weight, so a typed number would be a guess with a decimal point. The
- * mass FLOOR is the honest answer instead: `bbMassLimits` is what the sim already believes this
- * pile of hardware — a 6WD frame, one sweeper edge and a dumper — has to weigh, it moves when
- * those constants move, and it is the same choice Chain Reaction makes for its real robots. The
- * archetype demos DECLARE their masses instead, because for those the tradeoff between the cards
- * is the point.
- *
- * COERCION. A card must be a fixed point of `coerceSpec` or it can never read as selected —
- * the builder compares against a spec that has been through the coercer, so a card carrying
- * anything the coercer would touch is a card that never lights up. Rather than hand-maintain
- * that property across a dozen fields, the builds are DEFINED as their own coerced form (which
- * also writes the legacy `intakeSide` / `shooterRear` mirrors no literal declares). Idempotence
- * makes this sound, and smoke asserts both halves.
- */
 export const BB_STARTER_BOTS: readonly RobotSpec[] = [
-  ...BB_STARTER_BUILDS,
-  { ...BB_STARTER_BUILDS[0], name: 'REV DUO inspired', width: 15, driveRpm: 273 },
-  { ...BB_STARTER_BUILDS[0], name: 'AndyMark inspired', width: 15.5, driveRpm: 303 },
-].map((s) =>
-  bbCoerceSpec({ ...s, massLb: bbMassLimits(s).min }),
-);
+  kit('goBILDA StarterBot', '96 mm · Yellow Jacket 312 RPM', 'gecko', 286, 15, 16),
+  kit('REV DUO StarterBot', '90 mm · HD Hex 318 RPM', 'duo', 273, 16, 15),
+  kit('AndyMark Robits', '4 in · NeveRest 19.2:1', 'robits', 303, 15, 15.5),
+  kit('Studica Trainer', '100 mm · Maverick 50.9:1', 'trainer', BB_TRAINER_RPM, 13.5, 14.5),
+];
 
 /** how many leading entries of `BB_PRESET_LIST` are real, buildable kit robots. The builder rules
  * off after these so "the robot a kit builds" is visibly a different kind of thing from "what a
@@ -195,7 +125,7 @@ export function bbSpecMatches(spec: RobotSpec, preset: RobotSpec): boolean {
 function bbMechMatches(spec: RobotSpec, preset: RobotSpec): boolean {
   const sl = bbLauncherOf(spec, BB_HOOD_DEFAULT_DEG);
   const pl = bbLauncherOf(preset, BB_HOOD_DEFAULT_DEG);
-  const launcherEq = sl.hoodDeg === pl.hoodDeg && sl.mount2 === pl.mount2;
+  const launcherEq = sl.feed === pl.feed && bbIntakeKindOf(spec) === bbIntakeKindOf(preset) && sl.hoodDeg === pl.hoodDeg && sl.mount2 === pl.mount2;
   const sf = bbLiftOf(spec);
   const pf = bbLiftOf(preset);
   const liftEq = sf === null || pf === null ? sf === pf : sf.mount === pf.mount;

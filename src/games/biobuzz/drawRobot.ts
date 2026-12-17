@@ -228,7 +228,18 @@ export function drawBiobuzzRobot(
     const g = edgeGeom(r.spec, edge);
     ctx.save();
     ctx.rotate(EDGE_ANGLE[edge]);
-    drawDumper(ctx, g.dist, g.span, loaded);
+    if (launcher.feed === 'gecko' || launcher.feed === 'duo') {
+      const duo = launcher.feed === 'duo';
+      const diameter = (duo ? 90 : 72) / 25.4;
+      ctx.strokeStyle = '#b9c2ca';
+      ctx.lineWidth = 0.35;
+      ctx.strokeRect(g.dist - 7, -2.3, 6.3, 4.6);
+      if (duo) ctx.strokeRect(g.dist - 6.6, -1.8, 0.3, 3.6);
+      ctx.fillStyle = duo ? '#879bae' : '#5da863';
+      for (const y of [-1, 1]) ctx.fillRect(g.dist - diameter - 0.7, y - 0.7, diameter, 1.4);
+    } else if (launcher.feed !== 'trainer') {
+      drawDumper(ctx, g.dist, launcher.feed ? 2.3 / BB_LAUNCH_LINE_FRAC : g.span, loaded);
+    }
     ctx.restore();
   }
 

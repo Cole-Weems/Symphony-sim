@@ -10,7 +10,6 @@ import { visibleGames } from '../seasonVisibility';
 import { fetchGlobalStats, type GlobalStats } from '../net/api';
 import { railItems } from './NavRail';
 import { QueueCounts } from './QueueCounts';
-import { Logo } from './Logo';
 import type { ShellNav } from './AppShell';
 import { discordAvatarUrl, discordDisplayName, inDiscordActivity, type DiscordParticipant } from '../net/discordActivity';
 
@@ -96,7 +95,7 @@ export function HomeMenu({
           )}
         </button>
       )}
-      <div className="sym-mark"><Logo size={42}/> FTC SIMULATOR</div>
+      <header className="sym-head">
       <h1 className="ds-home-title">{APP_NAME}</h1>
 
       {games.length > 1 && (
@@ -115,20 +114,22 @@ export function HomeMenu({
           ))}
         </div>
       )}
+      </header>
+      <div className="sym-bench">
       <section className="sym-machine" aria-label="Current robot">
         <button className="sym-build" onClick={() => onNav('configure')}>
-        <span>GARAGE / {seasonFor(settings.game).years}</span>
+        <span>ROBOT  /  {seasonFor(settings.game).years}</span>
         <strong>{settings.spec.name || 'Custom robot'}</strong>
         <small>{settings.spec.drivetrain} · {settings.spec.length} × {settings.spec.width} in · {settings.spec.massLb} lb</small>
-        <small>Est. {drive.maxSpeed.toFixed(1)} in/s · {drive.accel.toFixed(0)} in/s²</small>
+        <small>{drive.maxSpeed.toFixed(1)} in/s top speed · {drive.accel.toFixed(0)} in/s²</small>
         </button>
         <div className="sym-robot">
           {Preview ? (
-            <Preview spec={settings.spec} alliance={settings.alliance} size={112} caption={false} />
+            <Preview spec={settings.spec} alliance={settings.alliance} size={194} caption={false} />
           ) : settings.game === 'decode' ? (
-            <RobotPreview spec={settings.spec} size={112} caption={false} />
+            <RobotPreview spec={settings.spec} size={194} caption={false} />
           ) : (
-            <ChainRobotPreview spec={settings.spec} size={112} caption={false} />
+            <ChainRobotPreview spec={settings.spec} size={194} caption={false} />
           )}
         </div>
       </section>
@@ -150,6 +151,7 @@ export function HomeMenu({
           </button>
         ))}
       </nav>
+      </div>
       <a className="ds-home-link" href={LINKS.repo} target="_blank" rel="noreferrer">GitHub</a>
 
       {stats && (

@@ -1,85 +1,93 @@
+/* Warm paper, graphite and enamel orange. Alliance colours belong to the match. */
 :root {
   --sym-white: #fff;
-  --sym-stripe: #ffffff0b;
-  --sym-console: #101827;
-  --sym-indigo: #382577;
-  --sym-violet: #7443ec;
-  --sym-cyan: #68e3ff;
-  --sym-muted: #ded8fa;
-  --sym-action: #6033c9;
-  --sym-edge: #8353ff;
-  --sym-secondary: #eee9ff;
+  --sym-console: #242728;
+  --sym-action: #b53e19;
+  --sym-muted: #dbdcd7;
   --sym-red-deep: #92112b;
   --sym-red: #cd1c3b;
   --sym-blue: #1d5bd2;
   --sym-blue-deep: #112e91;
   --sym-shadow: #0305144d;
-  --sym-line: #445577;
-  --sym-ink: #f5f7fc;
-  --sym-signal: #69e4ff;
-  --sym-control-edge: #636995;
-  --sym-control: #253353;
+  --sym-line: #626667;
+  --sym-ink: #f9f7f2;
+  --sym-signal: #ffab7d;
+  --sym-control-edge: #747878;
+  --sym-control: #383d3f;
   --sym-stop: #bf1939;
+  --ds-round-md: 6px;
+  --ds-round-lg: 8px;
 }
 :root,
 :root[data-theme='light'] {
-  --ds-accent: #6033c9;
-  --ds-accent-edge: #421895;
-  --ds-accent-soft: #ede7ff;
-  --ds-accent-soft-ink: #351378;
-  --ds-accent-soft-mut: #513383;
-  --ds-stage-bg: #080d18;
+  --ds-bar: #ebe9e1;
+  --ds-panel: #fffefa;
+  --ds-tile: #e9e7df;
+  --ds-line: #c7c4ba;
+  --ds-line-soft: #dbd8d0;
+  --ds-line-strong: #918e86;
+  --ds-mut: #605f59;
+  --ds-accent-soft: #f9e1d1;
+  --ds-accent-soft-ink: #702907;
+  --ds-accent-soft-mut: #8b3818;
+  --ds-you: #b53e1914;
+  --ds-stage-bg: #151718;
 }
 :root[data-theme='dark'] {
-  --ds-bg: #080d18;
-  --ds-panel: #141c2c;
-  --ds-bar: #101827;
-  --ds-tile: #202b40;
-  --ds-line: #43506c;
-  --ds-accent: #b79aff;
-  --ds-accent-ink: #130931;
-  --ds-accent-soft: #302350;
-  --ds-accent-soft-ink: #ebdeff;
-  --ds-accent-soft-mut: #cebcff;
+  --ds-panel: #232627;
+  --ds-bar: #202223;
+  --ds-tile: #303334;
+  --ds-line: #515557;
+  --ds-line-soft: #393d3e;
+  --ds-line-strong: #878988;
+  --ds-mut: #b9b9b3;
+  --ds-ink: #f3f1ea;
+  --ds-accent-soft: #502c1d;
+  --ds-accent-soft-ink: #ffe3cf;
+  --ds-accent-soft-mut: #ffc7a8;
+  --ds-you: #ff976820;
 }
-.sym-mark {
+.sym-head {
   display: flex;
+  width: 100%;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.23em;
-  color: var(--ds-accent);
-  margin-bottom: 14px;
+  gap: 16px;
+  padding-bottom: 24px;
+  border-bottom: 2px solid var(--ds-ink);
+  margin-bottom: 22px;
+}
+.sym-bench {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
 }
 .sym-machine {
-  border: 0;
-  width: 100%;
-  margin: 0 0 18px;
-  padding: 16px 24px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  padding: 24px;
   text-align: left;
   color: var(--sym-white);
-  border-radius: var(--ds-round-lg);
-  background:
-    repeating-linear-gradient(118deg, transparent 0 24px, var(--sym-stripe) 24px 26px),
-    linear-gradient(115deg, var(--sym-console) 40%, var(--sym-indigo) 80%, var(--sym-violet));
+  border-radius: var(--ds-round-sm);
+  background: var(--sym-console);
+  gap: 16px;
 }
 .sym-build span {
-  color: var(--sym-cyan);
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  font-weight: 800;
+  color: var(--sym-signal);
+  font-size: 12px;
+  font-family: var(--ds-font-mono);
+  letter-spacing: 0.06em;
+  font-weight: 700;
 }
 .sym-machine strong {
-  font-size: 22px;
+  font-size: 23px;
   overflow-wrap: anywhere;
 }
 .sym-machine small {
   color: var(--sym-muted);
+  font-size: 13px;
 }
 .hud .score-panel.red,
 .resx-half.red {
@@ -239,16 +247,16 @@
 }
 .sym-robot {
   pointer-events: none;
+  display: grid;
+  place-items: center;
 }
-@media (max-width: 440px) {
-  .sym-robot {
-    display: none;
-  }
-  .sym-machine {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 750px) {
+  .sym-head { flex-direction: column; gap: 16px; padding-bottom: 16px; margin-bottom: 16px; }
+  .sym-bench { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sym-machine { flex-direction: row; align-items: center; padding: 16px; gap: 8px; }
+  .sym-robot { width: 100px; height: 104px; grid-template: 100% / 100%; flex-shrink: 0; }
+  .sym-robot > * { transform: scale(0.5); }
 }
-
 .sym-controller {
   background: var(--sym-console);
   color: var(--sym-ink);

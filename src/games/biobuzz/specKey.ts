@@ -60,7 +60,7 @@ export function bbSpecKey(spec: RobotSpec): string {
     spec.intake,
     bbIntakeKindOf(spec),
     spec.drivetrain,
-    launcher.kind,
+    launcher.feed ?? launcher.kind,
     launcher.mount,
     launcher.mount2 ?? '',
     lift?.mount ?? '',

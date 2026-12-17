@@ -21,7 +21,7 @@ import {
   type BbLiftKind,
   type BbLiftSpec,
   bbIsTurreted,
-  bbLauncherOf,
+  BB_FEEDS, bbLauncherOf,
   bbLiftOf,
 } from './mechs';
 
@@ -60,11 +60,13 @@ export const BB_MODE_BLURBS: Record<BbScoreMode, string> = {
  * config summary can never describe the same robot differently. A launcher is MANDATORY (owner
  * ruling 2026-09-12), so there is no NONE case. */
 export function bbLauncherLabel(launcher: BbLauncherSpec): string {
-  return BB_MODE_LABELS[launcher.kind];
+  return launcher.feed ? BB_FEEDS[launcher.feed].name : BB_MODE_LABELS[launcher.kind];
 }
 
 /** the one-line blurb for a resolved LAUNCHER slot. */
 export function bbLauncherBlurb(launcher: BbLauncherSpec): string {
+  if (launcher.feed === 'trainer') return 'Drive and collect · no launcher';
+  if (launcher.feed) return `One shot every ${BB_FEEDS[launcher.feed].cycle} s · turn to aim`;
   return BB_MODE_BLURBS[launcher.kind];
 }
 
@@ -169,7 +171,7 @@ export function bbConfigSummary(spec: RobotSpec): string {
   const parts = [
     bbLauncherLabel(launcher),
     `${BB_INTAKE_MOUNT_LABELS[mount]} sweeper`,
-    `${bbLauncherMountLabel(launcher)} launcher`,
+    ...(launcher.feed === 'trainer' ? [] : [`${bbLauncherMountLabel(launcher)} launcher`]),
   ];
   if (lift) parts.push(`${bbLiftKindLabel(lift.kind)} · ${BB_MOUNT_POS_LABELS[lift.mount]}`);
   // POLLEN, never "balls" — the user-visible word for this game's scoring element.
@@ -207,7 +209,7 @@ export function bbStatTiles(spec: RobotSpec): readonly GameStatTile[] {
     {
       value: bbLauncherLabel(launcher),
       label: 'launcher',
-      sub: bbIsTurreted(launcher)
+      sub: launcher.feed === 'trainer' ? 'Training chassis' : launcher.feed ? bbLauncherBlurb(launcher) : bbIsTurreted(launcher)
         ? bbLauncherMountLabel(launcher)
         : BB_MOUNT_POS_LABELS[launcher.mount],
     },

@@ -14,7 +14,7 @@ import {
   bbSideRollerY,
 } from './config';
 import { bbIntakeKindOf, bbLauncherOf, bbLiftOf } from './mechs';
-import { BB_MODE_LABELS } from './labels';
+import { bbLauncherLabel } from './labels';
 import { BB_PLACE_MARK_R, bbBoxTubeGlyph } from './parts';
 import { EDGE_ANGLE, type BbMountPos, bbMouthFrame, bbShooterEdgeOf, edgeGeom, turretLocal, turretRadius } from './mounts';
 import { bbFootprint, bbMouths, bbPlacePointLocal } from './robot';
@@ -243,7 +243,7 @@ export function BiobuzzRobotPreview({
   // off the launcher's OWN resolved mount rather than `spec.shooterMount` read cold.
   const sEdge = bbShooterEdgeOf({ shooterMount: launcher.mount }); // a dumper fires over a SIDE
   const sGeom = edgeGeom(spec, sEdge);
-  const lineHalf = sGeom.span * BB_LAUNCH_LINE_FRAC; // dumper tray width
+  const lineHalf = launcher.feed ? 2.3 : sGeom.span * BB_LAUNCH_LINE_FRAC; // dumper tray width
   const dumpPivot = sGeom.dist - 7.4;
   const dumpLip = sGeom.dist - 0.9;
   const tR = turretRadius(spec); // the sim's ring size, for every turret
@@ -325,8 +325,15 @@ export function BiobuzzRobotPreview({
     );
   };
 
-  const launcherEl =
-    launcher.kind === 'dumper' ? (
+  const launcherEl = launcher.feed === 'trainer' ? null :
+    launcher.feed === 'duo' || launcher.feed === 'gecko' ? (
+      <g transform={`${ROBOT_FRAME} rotate(${deg(EDGE_ANGLE[sEdge])})`}>
+        <rect x={dumpPivot} y={-2.3} width={dumpLip - dumpPivot} height={4.6} stroke={stroke} fill="none" strokeWidth={0.4} />
+        {[-1, 1].map(y => <rect key={y} x={dumpLip - (launcher.feed === 'duo' ? 3.54 : 2.83)}
+          y={y - 0.7} width={launcher.feed === 'duo' ? 3.54 : 2.83} height={1.4} rx={0.25} fill={accent} />)}
+        {launcher.feed === 'duo' && <rect x={dumpPivot + 0.4} y={-2} width={0.55} height={4} fill={stroke} />}
+      </g>
+    ) : launcher.kind === 'dumper' ? (
       // a TRAY on a pivot: the shaft it swings about, two throwing arms, and the release lip
       <g transform={`${ROBOT_FRAME} rotate(${deg(EDGE_ANGLE[sEdge])})`}>
         <polygon
@@ -390,9 +397,7 @@ export function BiobuzzRobotPreview({
     );
   })();
 
-  const ariaLabel = `${spec.width} by ${spec.length} inch robot, sweeper intake, ${BB_MODE_LABELS[
-    launcher.kind
-  ].toLowerCase()}${lift ? ', box tube with a placement point' : ''}`;
+  const ariaLabel = `${spec.width} by ${spec.length} inch robot, sweeper intake, ${bbLauncherLabel(launcher).toLowerCase()}${lift ? ', box tube with a placement point' : ''}`;
 
   return (
     <svg

@@ -27,6 +27,7 @@ import {
   type BbLiftSpec,
   type BbMechSpec,
   bbFoldTwinMount,
+  BB_FEEDS, BB_TRAINER_RPM,
   bbIntakeKindOf,
   bbLauncherBlocker,
   bbLauncherOf,
@@ -148,6 +149,8 @@ export function coerceBiobuzzSpec(raw: RobotSpec, base: RobotSpec = BB_DEFAULT_S
 
   const mech = coerceBbMech(raw);
   out.bbMech = mech;
+  // Fixed 50.9:1 training gearbox. Leave all other games and drive limits alone.
+  if (mech.launcher.feed === 'trainer' && out.drivetrain === 'tank') out.driveRpm = BB_TRAINER_RPM;
   out.scoreMode = mech.launcher.kind;
   out.shooterMount = mech.launcher.mount;
   out.shooterRear = mech.launcher.mount === 'back';
@@ -298,6 +301,10 @@ function coerceBbMech(raw: RobotSpec): BbMechSpec {
     kind === 'twinturret'
       ? { kind, mount, mount2: bbResolveMount2(mount, src.mount2), hoodDeg }
       : { kind, mount, hoodDeg };
+
+  if (kind === 'dumper' && typeof src.feed === 'string' && Object.prototype.hasOwnProperty.call(BB_FEEDS, src.feed)) {
+    launcher.feed = src.feed;
+  }
 
   // THE BOX TUBE. No legacy path — an absent container means no tube.
   const wantLift = bbLiftOf(raw);

@@ -2973,12 +2973,36 @@ function buildDumper(spec: RobotSpec, launcher: BbLauncherSpec): THREE.Group {
   const group = new THREE.Group();
   group.name = 'robot:dumper';
   group.rotation.z = EDGE_ANGLE[edge];
-  const half = span * 0.86;
+  const half = launcher.feed ? 2.3 : span * 0.86;
   const pivot = dist - Math.min(8, dist * 0.8);
   const lip = dist - 0.7;
   const len = lip - pivot;
   const shaftZ = BB_LAUNCH_Z0 - 2.3;
   const mat = solidMat(DUMPER_BUCKET, 0.5, 0.3);
+
+  if (launcher.feed === 'duo' || launcher.feed === 'gecko') {
+    const duo = launcher.feed === 'duo';
+    const radius = (duo ? 90 : 72) / 50.8;
+    group.name = 'robot:flywheel';
+    const rails = framePart(`feed:${launcher.feed}:${len}`, () => [
+      boxAt(len, 4.6, 0.25, len / 2, 0, 7.8),
+      ...[-2.1, 2.1].flatMap(y => [
+        boxAt(len, 0.35, 2, len / 2, y, 8.7),
+        boxAt(1, 0.35, 6.8, len - radius, y, 8),
+        boxAt(1, 0.35, 3.4, 0.5, y, 6.3),
+      ]),
+      new THREE.CylinderGeometry(0.23, 0.23, 4.6, 10).translate(len - radius, 0, 11),
+      ...(duo ? [boxAt(0.4, 3.9, 1.6, 0.5, 0, 8.6)] : []),
+    ]);
+    const rollers = framePart(`feed-wheel:${radius}`, () => [-1, 1].map(y =>
+      new THREE.CylinderGeometry(radius, radius, 1.35, 18).translate(0, y, 0)));
+    const wheels = cast(new THREE.Mesh(rollers, solidMat(duo ? '#879bae' : '#5da863')));
+    wheels.position.set(len - radius, 0, 11);
+    group.position.set(pivot * Math.cos(group.rotation.z), pivot * Math.sin(group.rotation.z), 0);
+    group.add(cast(new THREE.Mesh(rails, mat)), wheels);
+    group.userData.flywheel = wheels;
+    return group;
+  }
 
   // the FIXED half: the shaft and the posts that stand it off the deck.
   const mount = framePart(`dumpmount:${half.toFixed(2)}|${pivot.toFixed(2)}`, () => {
@@ -3151,10 +3175,11 @@ export function buildRobotGroup(
       heads.push(t1.userData.head as THREE.Group);
       pitches.push(t1.userData.pitch as THREE.Group);
     }
-  } else if (launcher.kind === 'dumper') {
+  } else if (launcher.kind === 'dumper' && launcher.feed !== 'trainer') {
     const d = buildDumper(spec, launcher);
     group.add(d);
     group.userData.dumpArm = d.userData.dumpArm;
+    group.userData.flywheel = d.userData.flywheel;
   }
   // A BUILT ROBOT'S HOOD STARTS WHERE A SPAWNED ONE DOES — `BB_TURRET_PITCH_REST`, an elevation the
   // aim solve actually produces. The match's `sync` overwrites it on its first frame; the builder
@@ -3808,6 +3833,8 @@ export function buildBiobuzzRobots(): BbRobots {
       }
 
       // THE CATAPULT'S ARM — one node, one rotation, off sim state alone (`dumpThrowPhase`).
+      const flywheel = entry.group.userData.flywheel as THREE.Mesh | undefined;
+      if (flywheel) flywheel.rotation.y = world.time * 18;
       const dumpArm = entry.group.userData.dumpArm as THREE.Group | undefined;
       if (dumpArm) dumpArm.rotation.y = -DUMP_THROW_ANGLE * dumpThrowPhase(world, r);
     }

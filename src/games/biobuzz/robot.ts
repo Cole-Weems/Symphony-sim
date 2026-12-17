@@ -72,7 +72,7 @@ import {
   BB_TURRET_PITCH_SLEW,
   BB_TURRET_SLEW,
 } from './config';
-import { bbIntakeAccepts, bbIntakeKindOf, bbIsTurreted, bbLauncherOf, bbLiftOf, bbTurretFor } from './mechs';
+import { BB_FEEDS, bbIntakeAccepts, bbIntakeKindOf, bbIsTurreted, bbLauncherOf, bbLiftOf, bbTurretFor } from './mechs';
 import { approach } from '../../math';
 
 /**
@@ -562,7 +562,7 @@ export function bbIntakeAct(world: World, r: RobotState, opts: BbIntakeOpts = {}
  */
 export function bbAimHeading(r: RobotState, target: ScoreTarget): number | null {
   const launcher = bbLauncherOf(r.spec, BB_HOOD_DEFAULT_DEG);
-  if (bbIsTurreted(launcher)) return null; // the turret slews to it; the chassis is free
+  if (launcher.feed === 'trainer' || bbIsTurreted(launcher)) return null; // the turret slews to it; the chassis is free
   const edge = bbShooterEdgeOf({ shooterMount: launcher.mount });
   const bearing = datan2(target.pos.y - r.pos.y, target.pos.x - r.pos.x);
   // heading + EDGE_ANGLE[edge] === bearing  ⇒  heading = bearing − EDGE_ANGLE[edge]
@@ -791,6 +791,7 @@ export interface BbShot {
  */
 export function bbLaunch(world: World, r: RobotState, cmd: RobotCommand, enabled: boolean, shot?: BbShot): void {
   const launcher = bbLauncherOf(r.spec, BB_HOOD_DEFAULT_DEG);
+  if (launcher.feed === 'trainer') return;
   const dumper = launcher.kind === 'dumper';
   /** the exits this launcher has: both turrets of a double, one for everything else. */
   const exits: readonly (0 | 1)[] = launcher.kind === 'twinturret' ? [0, 1] : [0];
@@ -835,7 +836,7 @@ export function bbLaunch(world: World, r: RobotState, cmd: RobotCommand, enabled
     // hopper, as it always has (`BbShot.cluster`). A build that stores more than the bucket
     // simply flings a bucketful and re-arms on the full reload for the rest.
     const catapult = shot?.cluster ?? false;
-    const n = catapult ? Math.min(r.hopper.length, BB_DUMP_BUCKET) : r.hopper.length;
+    const n = launcher.feed ? 1 : catapult ? Math.min(r.hopper.length, BB_DUMP_BUCKET) : r.hopper.length;
     const fling = catapult && target ? bbDumpCluster(r, target, n) : null;
     const throws = !catapult && target ? bbDumpSolution(r, target, n) : null;
     if (fling) {
@@ -865,7 +866,7 @@ export function bbLaunch(world: World, r: RobotState, cmd: RobotCommand, enabled
     r.lastFireAt = world.time;
     // A FLING IS ONE MOTION, so the re-arm is the full `BB_DUMP_RELOAD_S` either way. The
     // short "still pouring" re-arm the stagger needed is gone with the stagger.
-    r.fireReadyAt = world.time + BB_DUMP_RELOAD_S;
+    r.fireReadyAt = world.time + (launcher.feed ? BB_FEEDS[launcher.feed].cycle : BB_DUMP_RELOAD_S);
     return;
   }
 

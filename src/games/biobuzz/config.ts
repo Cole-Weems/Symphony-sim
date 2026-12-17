@@ -2936,7 +2936,7 @@ export function bbMassLimits(spec: RobotSpec): { min: number; max: number } {
   const raw =
     (BB_MASS_BASE[spec.drivetrain] ?? BB_MASS_BASE.mecanum) +
     edges * BB_MASS_SWEEPER_EDGE +
-    (launcher.kind === 'dumper' ? BB_MASS_DUMPER : BB_MASS_TURRET) +
+    (launcher.feed === 'trainer' ? 0 : launcher.kind === 'dumper' ? BB_MASS_DUMPER : BB_MASS_TURRET) +
     (launcher.kind === 'twinturret' ? BB_MASS_TURRET2 : 0) +
     (bbLiftOf(spec) ? BB_MASS_BOX_TUBE : 0);
   const max = DRIVETRAIN_LIMITS[spec.drivetrain]?.maxMass ?? DRIVETRAIN_LIMITS.mecanum.maxMass;
@@ -3698,13 +3698,14 @@ export function bbMechEnvelopes(spec: RobotSpec, heightIn: number): BbMechEnvelo
   const launcher = bbLauncherOf(spec, BB_HOOD_DEFAULT_DEG);
   const cap = (z: number): number => Math.min(z, heightIn);
   const out: BbMechEnvelope[] = [];
+  if (launcher.feed === 'trainer') return bbBoxTubeEnvelopes(spec, heightIn);
   if (launcher.kind === 'dumper') {
     const edge = bbShooterEdgeOf({ shooterMount: launcher.mount });
     const { dist, span } = edgeGeom(spec, edge);
     const pivot = dist - Math.min(BB3_DUMPER_PIVOT_BACK, dist * BB3_DUMPER_PIVOT_FRAC);
     const u0 = pivot - BB3_DUMPER_SHAFT_R;
     const u1 = dist - BB3_DUMPER_LIP_BACK;
-    const vHalf = span * BB3_DUMPER_SPAN_FRAC + BB3_DUMPER_WALL_T;
+    const vHalf = (launcher.feed ? 2.3 : span * BB3_DUMPER_SPAN_FRAC) + BB3_DUMPER_WALL_T;
     const a = EDGE_ANGLE[edge];
     const uMid = (u0 + u1) / 2;
     const uHalf = (u1 - u0) / 2;

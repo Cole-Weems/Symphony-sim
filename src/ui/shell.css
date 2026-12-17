@@ -21,7 +21,7 @@
    dark block on purpose. */
 :root {
   /* ---- surfaces (Level 0 floor → Level 1 cards) ---- */
-  --ds-bg: #f9faf7;
+  --ds-bg: #f3f1ea;
   --ds-bar: #f3f4f1;
   --ds-panel: #ffffff;
   --ds-tile: #edeeec;
@@ -43,10 +43,10 @@
   --ds-line-strong: #8b9691;
 
   /* ---- primary: soft mint ---- */
-  --ds-accent: #366758;
+  --ds-accent: #b53e19;
   --ds-accent-ink: #ffffff;
   /* the darker hue under a "thick" keycap button + the block-shadow it presses into */
-  --ds-accent-edge: #24463b;
+  --ds-accent-edge: #803014;
   --ds-accent-soft: #b5ead7;
   --ds-accent-soft-ink: #1c4f41;
   /* The MUTED sibling of --ds-accent-soft-ink, for sub-labels on a SELECTED row.
@@ -247,9 +247,9 @@
      LITERALS, NOT var(): --ds-on-field equals light --ds-bg and -accent equals dark
      --ds-accent, but a var() here would theme with the page, which is the one thing this
      family must not do. Retune them by hand. */
-  --ds-on-field: #f9faf7;
+  --ds-on-field: #f3f1ea;
   --ds-on-field-dim: #b9beb8;
-  --ds-on-field-accent: #5fb597;
+  --ds-on-field-accent: #ff9768;
   --ds-on-field-accent-ink: #10241b; /* ink ON an --ds-on-field-accent fill (6.6:1); category 3 too */
   /* the full-screen RESULTS SCREEN's own backdrop (`src/ui/Results.tsx`) — a broadcast
      scoreboard, same doctrine as the field: fixed, deliberately absent from the dark
@@ -303,13 +303,8 @@
      sits on the dark page. */
   color-scheme: dark;
 
-  /* Surfaces. #20262c is not a fashion choice: the block shadow needs luminance
-     headroom BELOW the surface. At #101317 the darkest possible shadow (#000) is
-     1.13:1 — invisible. At #20262c it reads 1.32:1, within 0.02 of light mode's
-     1.34, so the sun stays in the top-left and the shadow RULES don't change.
-     Bonus: #20262c is lighter than the field #14161a, so the canvas reads as a
-     recessed well in the app surface. */
-  --ds-bg: #20262c;
+  /* Graphite shell. */
+  --ds-bg: #191b1c;
   --ds-bar: #252b32;
   --ds-panel: #272e35;
   --ds-tile: #1a2026; /* recessed is DARKER than its panel in both modes */
@@ -327,11 +322,11 @@
      2.96 on --ds-panel, failing 1.4.11 by 0.04. Light mode tunes to panel too (3.06). */
   --ds-line-strong: #727d86; /* 3.27 on --ds-panel · 3.63 on --ds-bg */
 
-  /* THE INKS INVERT WITH THE FILL. White on the light mint #5fb597 is 2.46:1 —
+  /* THE INKS INVERT WITH THE FILL. White on light orange has low contrast —
      the single most dangerous swap in this theme. */
-  --ds-accent: #5fb597;
+  --ds-accent: #ff9768;
   --ds-accent-ink: #0f1214;
-  --ds-accent-edge: #3f7f69; /* keycap edge stays darker than its fill in both modes */
+  --ds-accent-edge: #bc5530; /* keycap edge stays darker than its fill in both modes */
   --ds-accent-soft: #22463c; /* a mint-tinted dark, not a pale blob */
   --ds-accent-soft-ink: #8fdcc2;
   --ds-accent-soft-mut: #7cc0a8; /* muted sibling; see the light block */
@@ -346,7 +341,7 @@
   --ds-staff: #6ec8e8;
   --ds-staff-ink: #0f1214;
   /* YELLOWER than the dark accent on purpose. At #4ec27f it sat a few degrees of hue off
-     --ds-accent #5fb597, so a WIN chip beside a RANKED chip read as one colour — and
+     --ds-accent #ff9768, so a WIN chip beside a RANKED chip read as one colour — and
      Status Green exists precisely so ok is never mistaken for the brand. */
   --ds-ok-ink: #7bd35a;
   --ds-red-ink: #ff9d96;
@@ -1189,7 +1184,7 @@
 }
 .ds-home {
   width: 100%;
-  max-width: 460px;
+  max-width: 872px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -9480,15 +9475,61 @@ input.admin-months {
 }
 
 /* Symphony dashboard */
-.ds-home .ds-home-title {font-size:clamp(30px,8vw,54px);font-weight:800;letter-spacing:-.055em}
-.ds-home .ds-menu-btn {border-radius:var(--ds-round-md);box-shadow:none}
-.ds-home .ds-menu-btn.primary {background:var(--sym-action);color:white;border-color:var(--sym-edge)}
-.ds-home .ds-menu-btn.primary .mh {color:var(--sym-secondary)}
-
-.ds-home .ds-home-link { margin-top: var(--ds-s-4); }
-@media (min-width: 500px) {
-  .ds-home .ds-menu { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .ds-home .ds-menu-btn { padding: 16px 8px; }
-  .ds-home .ds-menu-btn.primary { grid-column: 1 / -1; }
-  .ds-home .ds-menu-btn:last-child:nth-child(even) { grid-column: 1 / -1; }
+.ds-home .ds-home-title {
+  font-size: clamp(32px, 5vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.ds-home .ds-home-games {
+  margin: 0;
+  gap: 0;
+}
+.ds-home .ds-seg {
+  padding: 8px 12px;
+  border-radius: 0;
+  font-size: var(--ds-t-control);
+}
+.ds-home .ds-menu {
+  gap: 8px;
+}
+.ds-home .ds-menu-btn {
+  flex: 1;
+  position: relative;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px 24px;
+  border-radius: var(--ds-round-sm);
+  box-shadow: none;
+  text-align: left;
+}
+.ds-home .ds-menu-btn::after {
+  position: absolute;
+  right: 22px;
+  content: '→';
+  font-size: var(--ds-t-xl);
+}
+.ds-home .ml {
+  letter-spacing: -0.02em;
+  font-size: var(--ds-t-xl);
+}
+.ds-home .mh {
+  font-family: var(--ds-font-ui);
+  letter-spacing: normal;
+  font-size: var(--ds-t-md);
+}
+.ds-home .ds-menu-btn.primary .mh {
+  color: inherit;
+}
+.ds-home .ds-home-link {
+  margin-top: var(--ds-s-4);
+  align-self: flex-end;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  color: var(--ds-mut);
+}
+@media (max-width: 420px) {
+  .ds-home .ds-seg { padding: 8px; font-size: var(--ds-t-md); }
 }

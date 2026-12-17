@@ -581,9 +581,9 @@ export function coreChecks(check: Check): void {
 
   section('Symphony practice kits');
   {
-    const starters = BB_PRESET_LIST.filter((p) => p.name.endsWith(' inspired'));
-    check('distinct kit drives', starters.map(p=>p.driveRpm).join(',') === '286,273,303');
-    check('kit cards lead the list', BB_REAL_PRESETS === 3 && BB_STARTER_BOTS.every((p,i) => BB_PRESET_LIST[i] === p));
+    const starters = BB_STARTER_BOTS;
+    check('distinct kit drives', starters.map(p=>p.driveRpm).join(',') === '286,273,303,114');
+    check('kit cards lead the list', BB_REAL_PRESETS === 4 && BB_STARTER_BOTS.every((p,i) => BB_PRESET_LIST[i] === p));
     check(
       'the module slot offers that list',
       (moduleFor('biobuzz').presets?.list ?? []).map((p) => p.name).join(',') === BB_PRESET_LIST.map((p) => p.name).join(','),
@@ -596,7 +596,7 @@ export function coreChecks(check: Check): void {
       bbConfigSummary(p),
     ]);
     const hits = shown.filter((t) => VENDOR.test(t));
-    check('vendor names only appear on explicitly inspired profiles', hits.length === 3 && hits.every(n=>n.endsWith(' inspired')), hits.join(' | '));
+    check('vendor names only appear on kit cards', hits.length === 4 && hits.every(n=>starters.some(p=>p.name === n)), hits.join(' | '));
     // not vacuous: the sweep read real text for every card, and there is more than one card
     check(
       '...and the sweep actually read every card',

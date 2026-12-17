@@ -2381,7 +2381,7 @@ export function robotChecks(check: Check): void {
    */
   for (const [label, spec] of [
     ['default dumper', mech({ launcher: { kind: 'dumper', mount: 'front', hoodDeg: BB_HOOD_DEFAULT_DEG }, lift: null }, { intakeMount: 'back' })],
-    ['StarterBot (tank)', BB_STARTER_BOTS[0]],
+    ...BB_STARTER_BOTS.slice(0, 3).map(spec => [spec.name, spec] as const),
   ] as const) {
     const w = createBiobuzzWorld('free', 57, [{ ...setup(0, 'blue', spec), assists: { ...DEFAULT_ASSISTS, fieldCentric: false } }]);
     const r = w.robots[0];

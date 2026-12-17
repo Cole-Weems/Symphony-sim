@@ -537,7 +537,10 @@ export function Menu({ settings, onChange }: Props) {
   const { min: minWidth, max: maxWidth } = isDecode
     ? dtWidth
     : { min: crSize.minWidth, max: crSize.maxWidth };
-  const { min: minRpm, max: maxRpm } = rpmLimits(spec.drivetrain);
+  const rpmRange = rpmLimits(spec.drivetrain);
+  const fixedGear = settings.game === 'biobuzz' && spec.drivetrain === 'tank' && spec.bbMech?.launcher.feed === 'trainer';
+  const minRpm = fixedGear ? spec.driveRpm : rpmRange.min;
+  const maxRpm = rpmRange.max;
   // BUTTERFLY carries two independently geared wheel sets, so it gets a SECOND rpm slider.
   // The traction set runs the torque-biased tank envelope, which tops out lower.
   const isButterfly = spec.drivetrain === 'butterfly';
@@ -707,40 +710,44 @@ export function Menu({ settings, onChange }: Props) {
             )}
 
             <div className="ds-field">
-              {savedRobots.length > 0 && <span className="cap">Presets</span>}
-              {/* ONE ROW that scrolls sideways (owner, 2026-09-23), so every preset card is the
-                  same width and, sharing the row, the same height. Focusable so the arrow keys
-                  scroll it. */}
-              <div className="ds-opts robots strip" role="group" aria-label="Presets" tabIndex={0}>
-                {presets.map((p, i) => (
-                  <RobotCard
-                    key={p.name}
-                    spec={p}
-                    game={settings.game}
-                    on={presetMatches(spec, p)}
-                    // `real` badges a documented, real-world robot. Marking the CARDS rather than
-                    // ruling a line between the two groups is what survives `.ds-opts` being an
-                    // auto-fill grid: a divider "after the fourth card" lands mid-row the moment
-                    // the grid reflows to three or five columns, but a per-card mark never lies.
-                    real={i < realPresets}
-                    // a REAL team's number and name are who built it. A demo's `teamName` is a
-                    // tagline ("Dumper · sweeps both ends, shifts to push") that the build line
-                    // under it already says, so it is not printed.
-                    team={p.teamNumber ? teamLine(p) : undefined}
-                    onPick={() =>
-                      // copy the BUILD only — keep the player's own name/team/number.
-                      // applySpec swaps assists to the preset's drivetrain slot (so the
-                      // Cypher swerve preset loads field-centric, the rest robot-centric).
-                      applySpec({
-                        ...p,
-                        name: spec.name,
-                        teamName: spec.teamName,
-                        teamNumber: spec.teamNumber,
-                      })
-                    }
-                  />
-                ))}
-              </div>
+              {(settings.game === 'biobuzz' ? [
+                { title: 'StarterBots', cards: presets.slice(0, realPresets), kits: true },
+                { title: 'Competition builds', cards: presets.slice(realPresets), kits: false },
+              ] : [{ title: 'Presets', cards: presets, kits: false }]).map(({ title, cards, kits }) => (
+                <div key={title} className="ds-field">
+                  <span className="cap">{title}</span>
+                  <div className={kits ? 'ds-opts robots' : 'ds-opts robots strip'} role="group" aria-label={title} tabIndex={kits ? undefined : 0}>
+                    {cards.map((p, i) => (
+                      <RobotCard
+                        key={p.name}
+                        spec={p}
+                        game={settings.game}
+                        on={presetMatches(spec, p)}
+                        // `real` badges a documented, real-world robot. Marking the CARDS rather than
+                        // ruling a line between the two groups is what survives `.ds-opts` being an
+                        // auto-fill grid: a divider "after the fourth card" lands mid-row the moment
+                        // the grid reflows to three or five columns, but a per-card mark never lies.
+                        real={kits || (settings.game !== 'biobuzz' && i < realPresets)}
+                        // a REAL team's number and name are who built it. A demo's `teamName` is a
+                        // tagline ("Dumper · sweeps both ends, shifts to push") that the build line
+                        // under it already says, so it is not printed.
+                        team={p.teamNumber ? teamLine(p) : kits ? p.teamName : undefined}
+                        onPick={() =>
+                          // copy the BUILD only — keep the player's own name/team/number.
+                          // applySpec swaps assists to the preset's drivetrain slot (so the
+                          // Cypher swerve preset loads field-centric, the rest robot-centric).
+                          applySpec({
+                            ...p,
+                            name: spec.name,
+                            teamName: spec.teamName,
+                            teamNumber: spec.teamNumber,
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -839,6 +846,7 @@ export function Menu({ settings, onChange }: Props) {
                 <input
                   className="ds-range"
                   type="range"
+                  disabled={fixedGear}
                   min={minRpm}
                   max={maxRpm}
                   step={5}

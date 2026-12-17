@@ -144,3 +144,43 @@ for (const [game, physics] of [
   }
   console.log('PASS', game, physics, 'AUTO, stop, telemetry and replay');
 }
+
+// Exercise the actual release path in each backend. Hold fire from spawn with no
+// aim gate, so the test measures the feed rather than the starting pose.
+for (const physics of ['2d', '3d'] as const) {
+  for (const spec of BB_STARTER_BOTS) {
+    const releases: number[] = [];
+    const trainer = spec.bbMech?.launcher.feed === 'trainer';
+    let count = trainer ? 0 : 4;
+    const run = runRecordMatch(
+      17,
+      [{ id: 0, alliance: 'blue', startIndex: 0, spec, assists: STATION_ASSISTS }],
+      (tick, w) => {
+        const robot = w.robots[0];
+        robot.aimAssist = false;
+        if (trainer) {
+          assert.ok(robot.hopper.length >= count);
+          count = robot.hopper.length;
+        }
+        assert.equal(robot.spec.driveRpm, spec.driveRpm);
+        assert.equal(robot.spec.bbMech?.launcher.feed, spec.bbMech?.launcher.feed);
+        if (robot.hopper.length !== count) {
+          assert.equal(robot.hopper.length, --count);
+          releases.push(tick);
+        }
+        return new Map([[0, { ...neutral(), fire: true, intake: trainer, driveY: trainer ? 0.3 : 0 }]]);
+      },
+      { game: 'biobuzz', physics, stopTick: 440 },
+    );
+    const feed = spec.bbMech!.launcher.feed!;
+    const cycle = { gecko: 21, duo: 29, robits: 51, trainer: 0 }[feed];
+    assert.equal(releases.length, cycle ? 4 : 0, spec.name);
+    for (let i = 1; i < releases.length; i++) {
+      const gap = releases[i] - releases[i - 1];
+      assert.ok(gap >= cycle && gap <= cycle + 1, String(gap));
+    }
+    if (trainer) assert.ok(count > 0, 'trainer collected pollen');
+    assert.equal(run.world.robots[0].hopper.length, count);
+    console.log('PASS', spec.name, physics, releases);
+  }
+}

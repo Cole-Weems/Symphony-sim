@@ -523,7 +523,9 @@ function preloads(world: World, startId: number): Artifact[] {
         );
         out.push(ball);
         world.balls.push(ball);
-        if (capturePollen(world, r, ball)) continue;
+        // A collection trainer has no way to empty a full initial hopper.
+        // Stage its four pieces on the tiles, using the normal overflow layout.
+        if (r.spec.bbMech?.launcher.feed !== 'trainer' && capturePollen(world, r, ball)) continue;
         // hopper full: park it on the tiles against the front face, spread across the mouth
         const lx = e.front + BB_POLLEN_R;
         const ly = (k - (PRELOAD_PER_ROBOT - 1) / 2) * POLLEN_D;
