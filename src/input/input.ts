@@ -5,6 +5,8 @@ import { GamepadInput } from './gamepad';
 import { KEY_ACTIONS, type ControlBindings } from './bindings';
 import { installViewKey } from '../games/biobuzz/graphics/viewKey';
 
+export type DriveLayout = 'strafe' | 'arcade' | 'split';
+
 export interface VirtualInput {
   driveX: number;
   driveY: number;
@@ -140,7 +142,7 @@ export class InputManager {
   }
 
   /** call once per animation frame; returns the merged command */
-  poll(): RobotCommand {
+  poll(layout: DriveLayout = 'strafe'): RobotCommand {
     const k = this.keyboard;
     const keys = this.bindings.keys;
     const sample = this.gamepad.sample(this.bindings.pad);
@@ -157,15 +159,20 @@ export class InputManager {
     const pressedAny = (list: string[]): boolean =>
       list.reduce((hit, key) => k.justPressed(key) || hit, false);
 
-    const kx = (heldAny(keys.driveRight) ? 1 : 0) - (heldAny(keys.driveLeft) ? 1 : 0);
-    const ky = (heldAny(keys.driveUp) ? 1 : 0) - (heldAny(keys.driveDown) ? 1 : 0);
-    const krot = (heldAny(keys.rotateCCW) ? 1 : 0) - (heldAny(keys.rotateCW) ? 1 : 0);
-
-    // Tank drive specific keyboard mapping: the LEFT track shares the forward/back actions,
-    // the RIGHT track has two of its own. Both sides go through `bindings`, or the right one
-    // is the only control in the game a player cannot rebind.
-    const kLeft = (heldAny(keys.driveUp) ? 1 : 0) - (heldAny(keys.driveDown) ? 1 : 0);
-    const kRight = (heldAny(keys.tankRightUp) ? 1 : 0) - (heldAny(keys.tankRightDown) ? 1 : 0);
+    // The arrows form a second drive cluster except in split tank, where
+    // up/down are the right track. Arcade tank has no strafe, so A/D steer.
+    const left = heldAny(keys.driveLeft);
+    const right = heldAny(keys.driveRight);
+    const forward = heldAny(keys.driveUp);
+    const back = heldAny(keys.driveDown);
+    const rightForward = heldAny(keys.tankRightUp);
+    const rightBack = heldAny(keys.tankRightDown);
+    const kLeft = Number(forward) - Number(back);
+    const kRight = Number(rightForward) - Number(rightBack);
+    const kx = layout === 'strafe' ? Number(right) - Number(left) : 0;
+    const ky = layout === 'split' ? kLeft : Number(forward || rightForward) - Number(back || rightBack);
+    const krot = Number(heldAny(keys.rotateCCW) || (layout === 'arcade' && left))
+      - Number(heldAny(keys.rotateCW) || (layout === 'arcade' && right));
 
     // the virtual latch is read LAST and unconditionally, so a `||` short-circuit can never
     // leave one set to be spent on a later frame

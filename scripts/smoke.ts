@@ -38,6 +38,7 @@ import {
 } from '../src/net/discordActivity';
 import { step } from '../src/sim/world';
 import { robotPenetration, robotSolids } from '../src/sim/artifactSolids';
+import { InputManager } from '../src/input/input';
 import { Keyboard } from '../src/input/keyboard';
 import { createTokenCache, readAccountSettings, sendWithTokenRetry } from '../src/net/authFetch';
 import { startPollLoop } from '../src/ui/pollLoop';
@@ -4223,6 +4224,34 @@ function queueTenth(w: World): void {
     mec.mean > tank.mean && x.mean > mec.mean,
     `tank ${(tank.mean * 100).toFixed(1)}% < mecanum ${(mec.mean * 100).toFixed(1)}% < x-drive ${(x.mean * 100).toFixed(1)}% — treads, then rollers, then omnis`,
   );
+}
+
+// ---- keyboard layouts by drivetrain --------------------------------------------
+{
+  const input = new InputManager(DEFAULT_BINDINGS);
+  const down = new Set<string>(['arrowup']);
+  input.keyboard.held = (key) => down.has(key);
+  check('driver keys: either forward pair works outside split tank',
+    input.poll().driveY === 1 && input.poll('arcade').driveY === 1);
+  check('driver keys: the right track stays independent',
+    input.poll('split').rightDrive === 1 && input.poll('split').leftDrive === 0);
+  down.add('s');
+  check('driver keys: opposing keys cancel unless driving separate tracks',
+    input.poll().driveY === 0 && input.poll('split').leftDrive === -1 && input.poll('split').rightDrive === 1);
+  down.clear();
+  down.add('a');
+  check('driver keys: strafe becomes steering in arcade tank',
+    input.poll().driveX === -1 && input.poll().rotate === 0 &&
+    input.poll('arcade').rotate === 1 && input.poll('arcade').driveX === 0);
+  down.add('arrowright');
+  check('driver keys: opposite turns cancel', input.poll('arcade').rotate === 0);
+  down.clear();
+  input.setBindings(assignKey(DEFAULT_BINDINGS, 'tankRightUp', 0, 'u'));
+  down.add('arrowup');
+  check('driver keys: moving an arrow binding releases the old key', input.poll().driveY === 0);
+  down.add('u');
+  check('driver keys: custom keys follow the drive layout',
+    input.poll().driveY === 1 && input.poll('split').rightDrive === 1);
 }
 
 // ---- a focused text field owns the keyboard ---------------------------------------
@@ -23836,10 +23865,16 @@ const dumperSetup = (): RobotSetup => {
     'save policy: drivenTicks counts only recorded ticks the robots were enabled on',
     gsrc.includes('if (this.recorder && robotsEnabled(this.world)) this.drivenTicks++;'),
   );
+  const skip = gsrc.slice(gsrc.indexOf('  skipAutonomous(): void'), gsrc.indexOf('  restart(): void'));
+  check(
+    'save policy: skipping autonomous closes recording and excludes network and tutorial play',
+    skip.includes('this.recorder = null') && skip.includes('this.drivenTicks = 0') &&
+      skip.includes('if (this.session || this.tutorial'),
+  );
   const resets = (gsrc.match(/this\.drivenTicks = 0;/g) ?? []).length;
   check(
-    'save policy: drivenTicks is reset on start, on restart and in the harvest',
-    resets === 3,
+    'save policy: drivenTicks resets on start, restart, skipping autonomous and harvest',
+    resets === 4,
     `${resets} resets`,
   );
 }

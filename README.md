@@ -104,6 +104,19 @@ operator information, sitemap and external community links for your installation
 - **Desktop build** (Electron) for Windows/macOS/Linux, downloadable from the
   site or built from source.
 
+## Quick start for drivers
+
+In **Play → Solo practice**, press **Enter** to start a full match or choose
+**Skip Autonomous** for two minutes of driver control. **Skip Auto** also works
+during autonomous and the transition. Skipping keeps the current field and
+disables replay saving for that run. Press **R** to reset and **Esc** for the menu.
+
+On desktop, the **Controls** panel shows your current bindings and highlights
+held keys. Click **Keys** to reopen it. With the default bindings, use **W/S**
+to move, **A/D** to strafe, and **Q/E** to turn. The arrow keys also move and
+turn. In arcade tank mode **A/D** steer. Traditional tank uses **W/S** for
+the left track and **↑/↓** for the right. Press **P** for precision driving.
+
 ## Run it
 
 ```bash

@@ -50,7 +50,7 @@ import { MATCH_SETTLE_MAX_S, newSettleClock, settleStep } from './sim/settle';
 import { practiceSaveDecision } from './replaySavePolicy';
 import { readRenderStats } from './perfStats';
 import { robotInLaunchZone } from './sim/robot';
-import { InputManager } from './input/input';
+import { InputManager, type DriveLayout } from './input/input';
 import { effectiveBindings, type ControlBindings } from './input/bindings';
 import { Renderer } from './render/renderer';
 import { MatchAudio } from './audio';
@@ -430,6 +430,7 @@ export interface HudSnapshot {
   windowFocused: boolean;
   /** drive controls reversed so the shooter side leads (robot-centric only) */
   frontFlipped: boolean;
+  driveLayout: DriveLayout;
   /** BUTTERFLY: which wheel set is on the floor ('tank' | 'mecanum'), or null for every
    * other drivetrain (no chip). Drives the HUD readout — the swap changes how the robot
    * handles AND whether strafe exists, so the driver has to be able to see it. */
@@ -1650,10 +1651,18 @@ export class GameController {
     return robotsEnabled(this.world);
   }
 
+  private driveLayout(): DriveLayout {
+    const r = this.localRobot();
+    const tank = r.spec.drivetrain === 'tank' || (r.spec.drivetrain === 'butterfly' && r.butterflyTank);
+    if (!tank) return 'strafe';
+    return this.settings.tankControlMode === 'normal' ? 'arcade' : 'split';
+  }
+
   /** everything a frame does EXCEPT render: sample input, step, audio, toasts */
   private frameLogic(dtMs: number): void {
     this.input.operatorIndex = this.station?.pads[1];
-    const cmd = this.input.poll();
+    const layout = this.driveLayout();
+    const cmd = this.input.poll(layout);
     // "flip front": reverse robot-centric drive so the shooter side leads.
     // Meaningless in field-centric (translation is driver-frame there).
     if (!this.localRobot().fieldCentric) {
@@ -1676,6 +1685,8 @@ export class GameController {
       cmd.driveX *= k;
       cmd.driveY *= k;
       cmd.rotate *= k;
+      cmd.leftDrive *= k;
+      cmd.rightDrive *= k;
     }
     // Tank control style is a PER-DRIVER input preference (not a shared world
     // setting), so resolve it here: "Normal" tank derives side-drive from arcade
@@ -1687,10 +1698,7 @@ export class GameController {
     // the same control-style resolution — otherwise swapping wheel sets mid-match would
     // silently stop responding (the sim's tank branch reads ONLY leftDrive/rightDrive,
     // which nothing would have been filling).
-    const lr = this.localRobot();
-    const drivingTank =
-      lr.spec.drivetrain === 'tank' || (lr.spec.drivetrain === 'butterfly' && lr.butterflyTank);
-    if (drivingTank && this.settings.tankControlMode === 'normal') {
+    if (layout === 'arcade') {
       cmd.leftDrive = clamp(cmd.driveY - cmd.rotate, -1, 1);
       cmd.rightDrive = clamp(cmd.driveY + cmd.rotate, -1, 1);
     }
@@ -3374,6 +3382,35 @@ export class GameController {
     this.lastBeepAt = -1;
   }
 
+  /** Local drill only. Replay playback always assumes a full countdown and
+   * autonomous period, so never save or upload a shortened run. */
+  skipAutonomous(): void {
+    if (this.session || this.tutorial || this.physicsPending || this.sceneLoading || this.station || this.editingStation) return;
+    const phase = this.world.match.phase;
+    if (phase !== 'pre' && phase !== 'auto' && phase !== 'transition') return;
+    if (phase === 'pre' && this.world.match.preCountdown == null) this.startMatch();
+    this.recorder = null;
+    this.drivenTicks = 0;
+    const { match, robots, events } = this.world;
+    if (phase === 'pre') {
+      match.preCountdown = undefined;
+      match.phase = 'teleop';
+      match.phaseTimeLeft = C.TELEOP_DURATION;
+      for (const robot of robots) robot.autoPathActive = false;
+    } else {
+      // Let each season settle its own end-of-auto bonuses and clear paths.
+      // Only advance the boundary ticks, never simulate the skipped seconds.
+      for (const boundary of ['auto', 'transition'] as const) {
+        if (match.phase !== boundary) continue;
+        match.phaseTimeLeft = 0;
+        this.mod.step(this.world, C.SIM_DT, new Map());
+      }
+    }
+    events.push('PRACTICE ONLY · NO REPLAY');
+    this.audio.stopSpeech();
+    if (this.prevPhase !== 'transition') this.audio.play('resume');
+  }
+
   /** restart with the same settings (new random seed / motif) */
   restart(): void {
     this.station = null;
@@ -3538,6 +3575,7 @@ export class GameController {
       fouls: { red: { ...w.match.fouls.red }, blue: { ...w.match.fouls.blue } },
       card: w.penalties.carded[r.id] ?? null,
       voided: w.match.scores[a].voided ?? false,
+      driveLayout: this.driveLayout(),
       fieldCentric: r.fieldCentric,
       aimAssist: r.aimAssist,
       autoIntake: r.autoIntake,

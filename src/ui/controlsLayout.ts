@@ -46,8 +46,8 @@ import {
 export const ACTION_LABELS: Record<KeyAction, string> = {
   driveUp: 'Forward (Tank: left side)',
   driveDown: 'Back (Tank: left side)',
-  tankRightUp: 'Tank: right side forward',
-  tankRightDown: 'Tank: right side back',
+  tankRightUp: 'Forward (Tank: right side)',
+  tankRightDown: 'Back (Tank: right side)',
   driveLeft: 'Strafe left',
   driveRight: 'Strafe right',
   rotateCCW: 'Turn left',

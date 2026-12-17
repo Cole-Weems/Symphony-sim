@@ -1,4 +1,5 @@
 import { SetupStation, LiveStation } from './Station';
+import { DriverKeys } from './DriverKeys';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useDialog } from './useDialog';
@@ -614,6 +615,11 @@ export function GameView({
     () => effectiveBindings(settings.bindings, hud?.game ?? settings.game),
     [settings.bindings, settings.game, hud?.game],
   );
+  const startHint = useMemo(() => {
+    const key = effBindings.keys.start[0];
+    const pad = livePadBinds(effBindings.pad, 'start')[0];
+    return [key && keyLabel(key), pad && padBindLabel(pad)].filter(Boolean).join(' or ');
+  }, [effBindings]);
   const [scene3d, setScene3d] = useState(false);
   useEffect(() => {
     const host = viewportRef.current;
@@ -804,6 +810,15 @@ export function GameView({
             <span aria-hidden="true">⟲</span> RESET
           </button>
         )}
+        {!session && !controllerRef.current?.station && (hud?.phase === 'auto' || hud?.phase === 'transition') && (
+          <button
+            className="game-btn"
+            title="Jump to driver control. This drill won't save a replay."
+            onClick={() => controllerRef.current?.skipAutonomous()}
+          >
+            SKIP AUTO
+          </button>
+        )}
         {/* CO-OP (duo record): restarting is a VOTE — the run belongs to both
             drivers, so neither can pull it out from under the other. Available
             MID-MATCH as well as on the results screen, and the R binding does
@@ -863,30 +878,35 @@ export function GameView({
               <span aria-hidden="true">MOTIF</span> <MotifDots motif={hud.motif} />
             </p>
           )}
-          {!coarsePointer && (
-            <p className="big">
-              Press {keyLabel(effBindings.keys.start[0] ?? 'enter')} or{' '}
-              {padBindLabel(livePadBinds(effBindings.pad, 'start')[0] ?? [9])} to start
-            </p>
-          )}
+          {!coarsePointer && startHint && <p className="big">Press {startHint} to start</p>}
           {/* `.overlay-buttons`, not `.ds-cta`: every other button in every
               `.overlay-panel` — including the net overlay's REFRESH/MENU a few
               lines up — is that one, and `.ds-cta.secondary` grounds on `--ds-line`,
               which is the wrong edge for a card floating on a dark scrim. */}
-          {coarsePointer && (
-            <div className="overlay-buttons stack">
-              <button onClick={() => controllerRef.current?.startMatch()}>START MATCH</button>
-              <button className="secondary" onClick={onExit}>
-                BACK TO MENU
-              </button>
-            </div>
+          <div className="overlay-buttons stack">
+            <button onClick={() => controllerRef.current?.startMatch()}>START MATCH</button>
+            {!controllerRef.current?.editingStation && <button
+              className="secondary"
+              onClick={() => controllerRef.current?.skipAutonomous()}
+              onKeyDown={(event) => {
+                // Let the focused button own activation before the window's Start binding.
+                if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+              }}
+            >
+              SKIP AUTONOMOUS
+            </button>}
+            {coarsePointer && <button className="secondary" onClick={onExit}>BACK TO MENU</button>}
+          </div>
+          {!controllerRef.current?.editingStation && (
+            <p className="ds-hint">Skipping starts 2:00 of driver practice without saving a replay.</p>
           )}
           {controllerRef.current && <SetupStation game={controllerRef.current} />}
           {/* KEYBOARD ONLY. A phone has just been handed START MATCH and BACK TO
               MENU precisely because it has no keys to press. */}
           {!coarsePointer && (
             <p className="ds-hint">
-              Esc · menu &nbsp;·&nbsp; {keyLabel(effBindings.keys.restart[0] ?? '?')} · restart
+              Esc · menu
+              {effBindings.keys.restart[0] && <> &nbsp;·&nbsp; {keyLabel(effBindings.keys.restart[0])} · reset</>}
             </p>
           )}
         </MatchOverlay>
@@ -973,6 +993,15 @@ export function GameView({
         />
       )}
       </div>
+      {!coarsePointer && hud && hud.phase !== 'post' && !session?.spectator && (
+        <DriverKeys
+          hud={hud}
+          bindings={effBindings}
+          keyboard={controllerRef.current?.getInputManager().keyboard}
+          online={!!session}
+          restart={!!onRestartRun || (hud.rematch?.need ?? 0) > 1 || !session}
+        />
+      )}
       {/* NOT aria-hidden. It was, and that hid the "Advertisement" label along
           with the unit — the label exists precisely so an ad is distinguishable
           from content, and hiding it from the one group that cannot see the
