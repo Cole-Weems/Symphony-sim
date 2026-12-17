@@ -58,7 +58,7 @@
   margin: 0 0 18px;
   padding: 16px 24px;
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   text-align: left;
@@ -80,7 +80,6 @@
 }
 .sym-machine small {
   color: var(--sym-muted);
-
 }
 .hud .score-panel.red,
 .resx-half.red {
@@ -145,7 +144,7 @@
   color: var(--sym-muted);
   font-size: 13px;
 }
-.sym-setup input[type="number"] {
+.sym-setup input[type='number'] {
   width: 70px;
 }
 .sym-live {
@@ -161,7 +160,7 @@
 .sym-report button,
 .sym-setup select,
 .sym-live select,
-.sym-setup input[type="number"] {
+.sym-setup input[type='number'] {
   padding: 8px 12px;
   margin: 3px;
   border: 1px solid var(--sym-control-edge);
@@ -221,23 +220,33 @@
   text-align: left;
   text-transform: none;
 }
-.sym-report details { position: relative }
-.sym-setup input[type="file"] { max-width: 190px; }
+.sym-report details {
+  position: relative;
+}
+.sym-setup input[type='file'] {
+  max-width: 190px;
+}
 
 .sym-build {
-  display:grid;
-  text-align:left;
-  color:inherit;
-  border:0;
-  background:transparent;
-  padding:0;
-  gap:4px;
-  cursor:pointer;
+  display: grid;
+  text-align: left;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 4px;
+  cursor: pointer;
 }
-.sym-robot {pointer-events:none}
-@media(max-width:440px){
-  .sym-robot {display:none}
-  .sym-machine {grid-template-columns:minmax(0,1fr)}
+.sym-robot {
+  pointer-events: none;
+}
+@media (max-width: 440px) {
+  .sym-robot {
+    display: none;
+  }
+  .sym-machine {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .sym-controller {
@@ -246,4 +255,383 @@
   padding: 12px;
   border-radius: var(--ds-round-sm);
 }
-.sym-modes { display: flex; gap: 8px; }
+.sym-modes {
+  display: flex;
+  gap: 8px;
+}
+
+/* FTC Android landscape screen, using original FIRST documentation as reference. */
+:root {
+  --ftcd-bg: #360000;
+  --ftcd-bar: #602b2b;
+  --ftcd-accent: #c40013;
+  --ftcd-border: #a90012;
+  --ftcd-white: #fff;
+  --ftcd-panel: #f2f2f2;
+  --ftcd-ink: #242424;
+  --ftcd-muted: #e5bfc0;
+  --ftcd-ok: #258b00;
+  --ftcd-ready: #00aa12;
+  --ftcd-shade: #000b;
+  --ftcd-round: #7b5154;
+}
+.ftcd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  background: var(--ftcd-shade);
+  padding: 16px;
+  color: var(--ftcd-white);
+}
+.ftcd-window {
+  width: min(1100px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  position: relative;
+  background: var(--ftcd-bg);
+  font-family: Arial, sans-serif;
+  box-shadow: 0 16px 64px var(--ftcd-shade);
+  text-align: left;
+}
+.ftcd-window button,
+.ftcd-window input,
+.ftcd-window select {
+  font: inherit;
+}
+.ftcd-window button {
+  cursor: pointer;
+  border: 0;
+}
+.ftcd-window button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ftcd-window button:focus-visible,
+.ftcd-window input:focus-visible,
+.ftcd-window select:focus-visible {
+  outline: 3px solid var(--ftcd-white);
+  outline-offset: -3px;
+}
+.ftcd-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  background: var(--ftcd-ink);
+  font-size: 13px;
+}
+.ftcd-caption button {
+  background: transparent;
+  color: inherit;
+  padding: 8px;
+}
+.ftcd-status {
+  display: flex;
+  align-items: stretch;
+  min-height: 56px;
+  background: var(--ftcd-bar);
+  border-bottom: 3px solid var(--ftcd-border);
+}
+.ftcd-emblem {
+  font-weight: 900;
+  font-style: italic;
+  padding: 16px;
+  border-right: 2px solid var(--ftcd-border);
+}
+.ftcd-connected,
+.ftcd-disconnected {
+  padding: 16px;
+  flex: 1;
+  white-space: nowrap;
+}
+.ftcd-connected {
+  background: var(--ftcd-ready);
+  color: var(--ftcd-white);
+}
+.ftcd-network,
+.ftcd-users {
+  font-size: 12px;
+  padding: 8px;
+}
+.ftcd-overflow {
+  background: transparent;
+  color: var(--ftcd-white);
+  font-size: 32px !important;
+  width: 52px;
+}
+.ftcd-menu {
+  position: absolute;
+  right: 8px;
+  top: 48px;
+  z-index: 4;
+  width: 260px;
+  display: grid;
+  background: var(--ftcd-panel);
+  box-shadow: 0 8px 32px var(--ftcd-shade);
+}
+.ftcd-menu button {
+  text-align: left;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--sym-line);
+  background: var(--ftcd-panel);
+  color: var(--ftcd-ink);
+}
+.ftcd-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 440px;
+}
+.ftcd-controls {
+  border-right: 3px solid var(--ftcd-border);
+}
+.ftcd-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 140px;
+}
+.ftcd-tiles button {
+  background: transparent;
+  color: var(--ftcd-white);
+  border-right: 3px solid var(--ftcd-border);
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.ftcd-timer {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.ftcd-timer span {
+  font-size: 13px;
+}
+.ftcd-timer strong {
+  font-size: 27px;
+}
+.ftcd-opmodes {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  background: var(--ftcd-accent);
+  min-height: 64px;
+}
+.ftcd-opmodes button {
+  background: transparent;
+  color: var(--ftcd-white);
+  padding: 8px;
+}
+.ftcd-opmodes > button:first-child,
+.ftcd-opmodes > button:last-child {
+  font-size: 32px;
+}
+.ftcd-oplist {
+  display: grid;
+  padding: 8px;
+  gap: 8px;
+}
+.ftcd-oplist button {
+  background: var(--ftcd-panel);
+  color: var(--ftcd-ink);
+  padding: 12px;
+}
+.ftcd-enable {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 24px;
+}
+.ftcd-enable > span {
+  font-size: 12px;
+  color: var(--ftcd-muted);
+}
+.ftcd-enable > button:not(.ftcd-round) {
+  padding: 8px;
+  background: var(--ftcd-panel);
+  color: var(--ftcd-ink);
+}
+.ftcd-round {
+  width: 150px;
+  height: 150px;
+  border-radius: var(--ds-round-full);
+  background: var(--ftcd-round);
+  color: var(--ftcd-white);
+  font-weight: 700 !important;
+  font-size: 28px !important;
+}
+.ftcd-round-stop {
+  background: var(--ftcd-accent);
+  border: 3px solid var(--ftcd-white) !important;
+}
+.ftcd-power {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  text-align: center;
+  border-bottom: 3px solid var(--ftcd-border);
+}
+.ftcd-power span {
+  padding: 8px;
+  border-right: 3px solid var(--ftcd-border);
+  font-size: 13px;
+}
+.ftcd-power strong {
+  background: var(--ftcd-ok);
+  padding: 8px;
+  font-size: 22px;
+  font-weight: 400;
+}
+.ftcd-power small {
+  font-size: 12px;
+}
+.ftcd-telemetry {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.ftcd-telemetry p {
+  margin: 0 0 12px;
+}
+.ftcd-telemetry dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-size: 13px;
+}
+.ftcd-telemetry dd {
+  margin: 0;
+  text-align: right;
+}
+.ftcd-telemetry > button {
+  background: transparent;
+  color: var(--ftcd-white);
+  text-decoration: underline;
+  padding: 8px 0;
+}
+.ftcd-telemetry select {
+  padding: 8px;
+}
+.ftcd-warning {
+  color: var(--sym-signal);
+}
+.ftcd-page {
+  min-height: 480px;
+  padding: 16px 24px;
+  background: var(--ftcd-panel);
+  color: var(--ftcd-ink);
+}
+.ftcd-page h2 {
+  font-size: 16px;
+  border-bottom: 2px solid var(--sym-line);
+  padding-bottom: 8px;
+}
+.ftcd-back {
+  padding: 8px;
+  background: transparent;
+  color: inherit;
+}
+.ftcd-setting {
+  display: block;
+  width: 100%;
+  background: transparent;
+  text-align: left;
+  padding: 16px 8px;
+  color: inherit;
+  border-bottom: 1px solid var(--sym-line) !important;
+}
+.ftcd-setting small {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.ftcd-setting select,
+.ftcd-setting input:not([type='checkbox']) {
+  display: block;
+  max-width: 100%;
+  padding: 8px;
+  margin-top: 8px;
+}
+.ftcd-program {
+  background: var(--sym-console);
+  color: var(--sym-ink);
+  padding: 16px;
+}
+.ftcd-program fieldset {
+  min-width: 0;
+  border: 0;
+}
+.ftcd-program input[type='number'] {
+  width: 70px;
+}
+.ftcd-program select,
+.ftcd-program button,
+.ftcd-program input {
+  margin: 4px;
+  padding: 8px;
+}
+.ftcd-android {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 48px;
+  padding: 8px;
+  background: var(--ftcd-ink);
+}
+.ftcd-android button {
+  background: transparent;
+  color: var(--ftcd-white);
+  font-size: 20px;
+  padding: 8px 16px;
+}
+.ftcd-android span {
+  font-size: 10px;
+  color: var(--ftcd-muted);
+}
+.ftcd-blue {
+  --ftcd-bg: #001a44;
+  --ftcd-bar: #153965;
+  --ftcd-accent: #005cce;
+  --ftcd-border: #004baf;
+}
+.ftcd-dark {
+  --ftcd-bg: #171717;
+  --ftcd-bar: #303030;
+  --ftcd-accent: #565656;
+  --ftcd-border: #474747;
+}
+@media (max-width: 650px) {
+  .ftcd-backdrop {
+    padding: 0;
+  }
+  .ftcd-window {
+    width: 100%;
+    height: 100%;
+  }
+  .ftcd-body {
+    grid-template-columns: 1fr;
+  }
+  .ftcd-network {
+    display: none;
+  }
+  .ftcd-tiles {
+    height: 80px;
+  }
+  .ftcd-enable {
+    padding: 16px;
+  }
+  .ftcd-round {
+    width: 112px;
+    height: 112px;
+  }
+  .ftcd-output {
+    border-top: 3px solid var(--ftcd-border);
+  }
+  .ftcd-android {
+    gap: 16px;
+  }
+}
+
+.ftcd-users { white-space: nowrap; }
+@media (max-width:650px) {
+  .ftcd-users { font-size: 10px; }
+  .ftcd-connected, .ftcd-disconnected { padding: 16px 8px; font-size: 14px; }
+  .ftcd-round { font-size: 20px!important; }
+}

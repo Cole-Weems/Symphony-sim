@@ -2,6 +2,8 @@ import { ScoreHistory } from './scoreHistory';
 import type { RobotCommand, World } from './types';
 import { SIM_DT } from './config';
 
+export interface StationAppearance { name: string; scheme: string; sound: boolean }
+
 export type Fault = 'none' | 'drive' | 'intake' | 'imu' | 'link';
 export const ACTIONS = ['forward', 'reverse', 'turn', 'wait', 'intake', 'score'] as const;
 export type Step = { action: (typeof ACTIONS)[number]; seconds: number };
@@ -64,6 +66,9 @@ export class PracticeStation {
   state: 'ready' | 'running' | 'stopped' = 'ready';
   fault: Fault = 'none';
   stopReason = '';
+  displayOpen = false;
+  displaySettings: StationAppearance = {name:'12345-DS',scheme:'Red',sound:true};
+  displayMode: 'auto' | 'teleop' = 'auto';
   private autoTick = 0;
   private armed = false;
   private charge = 0;

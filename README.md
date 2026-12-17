@@ -26,7 +26,8 @@ This training feature is local. It does not connect to physical FTC hardware.
 2. Choose a battery and add up to 12 timed actions totaling at most 30 seconds.
    Your valid routine and battery choice are remembered per season on this device.
    Save or load the sequence as versioned JSON. With no actions the robot waits through AUTO.
-3. Press INIT, then PLAY. This run uses robot-centric manual mechanisms, disables automatic
+3. Open Driver Station for the landscape Android-style display and overflow menu.
+   Press INIT, then PLAY. This run uses robot-centric manual mechanisms, disables automatic
    assists and replaces any imported DECODE path. Release all controls before TeleOp.
 4. Open Telemetry & faults for the IMU, virtual tracking wheels, distance and practice faults.
    Loss of window focus, a connected pad or the simulated link latches STOP. Reset for a new run.
@@ -38,6 +39,12 @@ goBILDA, REV DUO and AndyMark profiles approximate published drivetrain configur
 using the research in commit `d279948c`. They share the simulator's generic scoring
 mechanism. These are not manufacturer-verified replicas. A Studica base requires
 support for launcher-free configurations and a lower drivetrain speed range.
+
+The visual station includes Settings, Restart Robot, Configure Robot, Program & Manage,
+Self Inspect, About and Exit. Settings offers virtual pairing, a station name and color schemes.
+The configuration page shows the virtual Garage build. Physical port editing, Wi-Fi discovery,
+Android system settings and unrestricted FTC Java execution are outside this simulator.
+The layout follows FIRST's published landscape Driver Station screenshots, which vary by SDK version.
 
 ## Independent deployment
 

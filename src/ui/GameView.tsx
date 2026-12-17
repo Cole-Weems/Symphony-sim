@@ -918,7 +918,7 @@ export function GameView({
         </div>
       )}
       {hud && hud.phase !== 'post' && (hud.phase !== 'pre' || hud.countdown !== null) && controllerRef.current?.station &&
-        <LiveStation station={controllerRef.current.station} />}
+        <LiveStation station={controllerRef.current.station} game={controllerRef.current} />}
       {hud?.phase === 'post' && (
         <Results
           practiceScores={controllerRef.current?.practiceScores}

@@ -1,3 +1,19 @@
+# Visual FTC Driver Station
+
+- Full landscape station window with connection bar, timer, battery, OpMode selection,
+  INIT/PLAY/STOP, gamepad indicators, live telemetry and Android navigation.
+- Overflow menu supports Settings, Restart Robot, Configure Robot, Program & Manage,
+  Self Inspect, About and Exit. Routine editor is available in Program & Manage.
+- Virtual pairing gates INIT. Station name, color and sound settings survive the
+  setup-to-match component transition. Closing the display leaves driving available.
+- Based on FIRST ftcdocs screenshots at commit 406d7a51759009cf4a448a1d198c3a0e0c40c54c,
+  docs/source/programming_resources/shared/managing_smartphone_ds/images/{touchThreeDots1,selectSettings,clickDriverStationName}.png.
+  Source images were inspected for reference and are not redistributed.
+- Configure Robot is a view of the selected Garage build. Android networking and
+  physical device setup remain simulated. Menus may differ from other SDK versions.
+- Build, station smoke and browser checks cover menu navigation, pairing, color settings,
+  initialization, match start, STOP and a 390px viewport. Full simulation suite not repeated.
+
 # Symphony Sim - practice reliability improvements
 
 - Production at https://symphony-sim.vercel.app, linked to main in Cole's Vercel team.

@@ -1,3 +1,4 @@
+import { DriverStationScreen } from './DriverStationScreen';
 import { loadStationDraft, saveStationDraft } from './stationDraft';
 import { saveBlob } from './saveBlob';
 import type { ScoreHistory } from '../scoreHistory';
@@ -27,6 +28,85 @@ export function SetupStation({ game }: { game: GameController }) {
     .map((p) => p.index);
   const station = game.station;
   const total = steps.reduce((sum, s) => sum + s.seconds, 0);
+  const program = (
+    <fieldset disabled={!!station || loading}>
+      <label>
+        Battery{' '}
+        <select value={battery} onChange={(e) => setBattery(Number(e.target.value))}>
+          <option value={12.8}>Fresh · 12.8 V</option>
+          <option value={10.8}>Low · 10.8 V</option>
+        </select>
+      </label>
+      <p>AUTO · {total.toFixed(1)} / 30 s · idle after sequence</p>
+      {steps.map((s, i) => (
+        <div key={i}>
+          <select
+            aria-label={'Action ' + (i + 1)}
+            value={s.action}
+            onChange={(e) =>
+              setSteps(
+                steps.map((a, j) => (j === i ? { ...a, action: e.target.value as Step['action'] } : a)),
+              )
+            }
+          >
+            {ACTIONS.map((a) => (
+              <option key={a}>{a}</option>
+            ))}
+          </select>
+          <input
+            aria-label={'Seconds ' + (i + 1)}
+            type="number"
+            min=".1"
+            step=".1"
+            max="30"
+            value={s.seconds || ''}
+            onChange={(e) =>
+              setSteps(steps.map((a, j) => (j === i ? { ...a, seconds: Number(e.target.value) } : a)))
+            }
+          />{' '}
+          s<button onClick={() => setSteps(steps.filter((_, j) => j !== i))}>Remove</button>
+        </div>
+      ))}
+      <button
+        disabled={steps.length >= 12}
+        onClick={() => setSteps([...steps, { action: 'forward', seconds: 1 }])}
+      >
+        + Action
+      </button>
+      <button
+        disabled={!validRoutine(steps)}
+        onClick={() => download('auto', [JSON.stringify({ version: 1, steps })], 'json')}
+      >
+        Save AUTO
+      </button>
+      <label>
+        Load AUTO{' '}
+        <input
+          type="file"
+          accept=".json"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            setLoading(true);
+            try {
+              if (file.size > 16384) throw Error();
+              const data = JSON.parse(await file.text());
+              if (data?.version !== 1 || !validRoutine(data.steps)) throw Error();
+              setSteps(data.steps.map(({ action, seconds }: Step) => ({ action, seconds })));
+              setError('');
+            } catch {
+              setError('Choose a valid Symphony AUTO file under 16 KB.');
+            } finally {
+              setLoading(false);
+            }
+          }}
+        />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      {!validRoutine(steps) && <p role="alert">Use 0.1 s increments and at most 30 s total.</p>}
+    </fieldset>
+  );
   return (
     <details
       className="sym-setup"
@@ -36,138 +116,38 @@ export function SetupStation({ game }: { game: GameController }) {
       }}
     >
       <summary>FTC Driver Station · Simulator</summary>
-      <div className="sym-controller">
-        <strong>Robot Controller · Virtual Control Hub</strong>
-        <p>Connected (simulation) · {battery.toFixed(1)} V</p>
-        <div className="sym-modes">
-          <button disabled={!!station} aria-pressed={mode === 'auto'} onClick={() => setMode('auto')}>
-            AUTONOMOUS
-          </button>
-          <button disabled={!!station} aria-pressed={mode === 'teleop'} onClick={() => setMode('teleop')}>
-            TELEOP
-          </button>
-        </div>
-        <p>OpMode: {mode === 'auto' ? 'Custom timed autonomous' : 'Manual drive · match practice'}</p>
-        <p>
-          Gamepad 1: {pads[0] === undefined ? 'Keyboard / touch' : 'Connected'} · Gamepad 2:{' '}
-          {pads[1] === undefined ? 'Not assigned' : 'Connected'}
-        </p>
-        <p>Status: {station ? 'INIT complete · ready to play' : 'Select OpMode and press INIT'}</p>
-      </div>
+      <DriverStationScreen
+        station={station}
+        battery={battery}
+        mode={mode}
+        onMode={setMode}
+        robotName={game.getHud().game.toUpperCase() + ' robot'}
+        canInit={!loading && (mode === 'teleop' || validRoutine(steps))}
+        onInit={(appearance) => {
+          game.station = new PracticeStation(mode === 'auto' ? steps : [], battery, pads);
+          game.station.displayOpen = true;
+          game.station.displayMode = mode;
+          game.station.displaySettings = appearance;
+        }}
+        onPlay={() => game.startMatch()}
+        onRestart={() => {
+          game.station = null;
+        }}
+        program={program}
+      />
       <p>
         {saved ? 'Setup remembered on this device' : 'Storage unavailable · save AUTO to keep your routine'}
       </p>
-      <p>Robot-centric · manual mechanisms · replaces imported AUTO</p>
-      <p>
-        {pads.length ? 'Driver pad ' + (pads[0] + 1) : 'Keyboard / touch'} ·{' '}
-        {pads.length === 2 ? 'Operator pad ' + (pads[1] + 1) : 'Single operator'}
-      </p>
-      <fieldset disabled={!!station || loading}>
-        <label>
-          Battery{' '}
-          <select value={battery} onChange={(e) => setBattery(Number(e.target.value))}>
-            <option value={12.8}>Fresh · 12.8 V</option>
-            <option value={10.8}>Low · 10.8 V</option>
-          </select>
-        </label>
-        <p>AUTO · {total.toFixed(1)} / 30 s · idle after sequence</p>
-        {steps.map((s, i) => (
-          <div key={i}>
-            <select
-              aria-label={'Action ' + (i + 1)}
-              value={s.action}
-              onChange={(e) =>
-                setSteps(
-                  steps.map((a, j) => (j === i ? { ...a, action: e.target.value as Step['action'] } : a)),
-                )
-              }
-            >
-              {ACTIONS.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-            <input
-              aria-label={'Seconds ' + (i + 1)}
-              type="number"
-              min=".1"
-              step=".1"
-              max="30"
-              value={s.seconds || ''}
-              onChange={(e) =>
-                setSteps(steps.map((a, j) => (j === i ? { ...a, seconds: Number(e.target.value) } : a)))
-              }
-            />{' '}
-            s<button onClick={() => setSteps(steps.filter((_, j) => j !== i))}>Remove</button>
-          </div>
-        ))}
-        <button
-          disabled={steps.length >= 12}
-          onClick={() => setSteps([...steps, { action: 'forward', seconds: 1 }])}
-        >
-          + Action
-        </button>
-        <button
-          disabled={!validRoutine(steps)}
-          onClick={() => download('auto', [JSON.stringify({ version: 1, steps })], 'json')}
-        >
-          Save AUTO
-        </button>
-        <label>
-          Load AUTO{' '}
-          <input
-            type="file"
-            accept=".json"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (!file) return;
-              setLoading(true);
-              try {
-                if (file.size > 16384) throw Error();
-                const data = JSON.parse(await file.text());
-                if (data?.version !== 1 || !validRoutine(data.steps)) throw Error();
-                setSteps(data.steps.map(({ action, seconds }: Step) => ({ action, seconds })));
-                setError('');
-              } catch {
-                setError('Choose a valid Symphony AUTO file under 16 KB.');
-              } finally {
-                setLoading(false);
-              }
-            }}
-          />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        {!validRoutine(steps) && <p role="alert">Use 0.1 s increments and at most 30 s total.</p>}
-      </fieldset>
-      {station ? (
-        <>
-          <button
-            onClick={() => {
-              game.station = null;
-            }}
-          >
-            Reset
-          </button>
-          <button disabled={station.state !== 'ready'} onClick={() => game.startMatch()}>
-            PLAY
-          </button>
-        </>
-      ) : (
-        <button
-          disabled={loading || (mode === 'auto' && !validRoutine(steps))}
-          onClick={() => {
-            game.station = new PracticeStation(mode === 'auto' ? steps : [], battery, pads);
-          }}
-        >
-          INIT
-        </button>
-      )}
-      {station && <strong> {station.state.toUpperCase()}</strong>}
+      <p>Open the station for INIT, PLAY, menus and diagnostics.</p>
+      <details>
+        <summary>AUTO routine & battery</summary>
+        {program}
+      </details>
     </details>
   );
 }
 
-export function LiveStation({ station: s }: { station: PracticeStation }) {
+export function LiveStation({ station: s, game }: { station: PracticeStation; game: GameController }) {
   const [, refresh] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => refresh((v) => v + 1), 100);
@@ -175,12 +155,12 @@ export function LiveStation({ station: s }: { station: PracticeStation }) {
   }, []);
   return (
     <aside className="sym-live">
-      <div>FTC Driver Station · Virtual Control Hub</div>
-      <div>
-        Gamepad 1: {s.pads.length ? 'Assigned' : 'Keyboard / touch'} · Gamepad 2:{' '}
-        {s.pads.length > 1 ? 'Assigned' : 'Not assigned'}
-      </div>
-      <div>Telemetry · {s.fault === 'link' ? 'Connection lost' : 'Simulated connection'}</div>
+      <DriverStationScreen
+        station={s}
+        battery={s.battery}
+        mode={s.displayMode}
+        onRestart={() => game.restart()}
+      />
       <strong>
         {s.state.toUpperCase()} · {s.volts.toFixed(1)} V / {s.amps.toFixed(1)} A est.
       </strong>
