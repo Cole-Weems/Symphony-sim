@@ -643,3 +643,170 @@
   .ftcd-connected, .ftcd-disconnected { padding: 16px 8px; font-size: 14px; }
   .ftcd-round { font-size: 20px!important; }
 }
+
+/* Robot workshop. Respond to the remaining space beside both navigation rails. */
+.garage {
+  container: workshop / inline-size;
+  gap: var(--ds-s-3);
+}
+.garage-tabs, .garage-wheels, .garage-gears {
+  display: grid;
+  grid-template-columns: 1fr .85fr 1.45fr .88fr .88fr .95fr 1fr;
+  gap: 4px;
+}
+.garage-tabs button, .garage-wheels button, .garage-gears button {
+  background: var(--ds-panel);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-round-sm);
+  color: var(--ds-ink);
+  font: inherit;
+  font-size: var(--ds-t-md);
+  font-weight: 700;
+  min-width: 0;
+  cursor: pointer;
+  padding: 12px 4px;
+}
+
+.garage-tabs button[aria-pressed=true] {
+  background: var(--ds-accent);
+  color: var(--ds-accent-ink);
+  border-color: var(--ds-accent);
+}
+.garage-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-s-2);
+}
+.garage-actions [role=status] {
+  flex: 1;
+  color: var(--ds-mut);
+  font-size: var(--ds-t-sm);
+  text-align: right;
+}
+.garage .garage-help {
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ds-line-soft);
+  color: var(--ds-ink-dim);
+  background: var(--ds-tile);
+  font-size: var(--ds-t-control);
+  line-height: var(--ds-lh-prose);
+}
+.garage .robots {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+}
+.garage-wheels {
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  gap: 8px;
+}
+.garage-gears {
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 8px;
+}
+.garage-wheels button, .garage-gears button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  font-size: var(--ds-t-control);
+  gap: 4px;
+  padding: 12px;
+}
+.garage-wheels button[aria-pressed=true], .garage-gears button[aria-pressed=true] {
+  color: var(--ds-accent-soft-ink);
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+.garage-wheels svg {
+  width: 100%;
+  height: 76px;
+  color: var(--ds-accent);
+}
+.garage-wheels span, .garage-gears span {
+  font-size: var(--ds-t-sm);
+  line-height: var(--ds-lh-prose);
+  font-weight: 500;
+}
+.garage :is(.garage-wheels,.garage-gears,.garage-tabs) button:hover {
+  border-color: var(--ds-accent);
+}
+.garage-comparison {
+  display: grid;
+  grid-template-columns: .9fr 1fr 1fr;
+  gap: 16px;
+  font-size: var(--ds-t-control);
+  font-variant-numeric: tabular-nums;
+}
+.garage-row {
+  display: contents;
+}
+.garage-row small {
+  display: block;
+  color: var(--ds-mut);
+}
+.garage-row b {
+  font-size: var(--ds-t-sm);
+  color: var(--ds-accent);
+}
+.garage-row progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-top: 4px;
+  accent-color: var(--ds-mut);
+}
+.garage-row span:last-child progress {
+  accent-color: var(--ds-accent);
+}
+@container workshop (max-width: 686px) {
+  .garage-tabs { display: flex; flex-wrap: wrap; }
+  .garage-tabs button { flex: 1 0 auto; padding: 8px 12px; min-height: 40px; }
+  .garage-wheels { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .garage-actions [role=status] { order: 2; flex-basis: 100%; text-align: left; }
+  .garage-comparison { font-size: var(--ds-t-sm); gap: 8px; }
+  .garage-row span { min-width: 0; overflow-wrap: anywhere; }
+}
+@container workshop (max-width: 410px) {
+  .garage-wheels { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .garage-gears button { padding: 8px 4px; font-size: var(--ds-t-sm); }
+}
+.garage-part {
+  width: 80px;
+  max-width: 100%;
+  height: 48px;
+  color: var(--ds-accent);
+}
+.garage-plan {
+  display: grid;
+  grid-template-columns: minmax(140px, 32%) 1fr;
+  align-items: center;
+  gap: 16px;
+  font-size: var(--ds-t-control);
+}
+.garage-plan svg {
+  width: 100%;
+  max-height: 204px;
+  background: var(--ds-tile);
+  border-radius: var(--ds-round-sm);
+}
+.garage-plan p {
+  color: var(--ds-mut);
+  margin: var(--ds-s-2) 0;
+  line-height: var(--ds-lh-prose);
+}
+@container workshop (max-width: 420px) {
+  .garage-plan { grid-template-columns: 1fr; }
+  .garage-plan svg { max-height: 144px; }
+}
+
+.garage-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+@container workshop (max-width: 520px) {
+  .garage .card4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .garage .card4 button { overflow-wrap: anywhere; }
+}

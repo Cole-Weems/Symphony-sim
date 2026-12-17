@@ -46,7 +46,7 @@ export function isConfigureSection(s: string | null): s is ConfigureSection {
  * as unfinished. The narrow layouts hide `.sh` with the rail's `.rh`.
  */
 const LABELS: Record<ConfigureSection, { label: string; hint: string }> = {
-  robot: { label: 'Robot', hint: 'Presets, build, intake' },
+  robot: { label: 'Robot', hint: 'Models, parts & tuning' },
   controls: { label: 'Controls', hint: 'Keyboard & gamepad' },
   match: { label: 'Match', hint: 'Alliance, start, autos' },
   // route key stays 'audio' — /configure/audio is deep-linkable and already shipped
@@ -91,7 +91,7 @@ export function Configure({
   if (!sections.includes(section)) section = 'robot';
   return (
     <>
-      <h1 className="ds-h1">Configure</h1>
+      <h1 className="ds-h1">Garage</h1>
 
       <div className="ds-subnav-layout">
         {/* LINKS, not buttons: each section is a real route, so it can be middle-clicked,

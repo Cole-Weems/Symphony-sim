@@ -1,3 +1,4 @@
+import { PartSketch } from '../../ui/Workshop';
 import type { RobotSpec } from '../../types';
 import { rangeFill } from '../../ui/rangeFill';
 import {
@@ -22,7 +23,8 @@ import {
   occupiedCells,
 } from './mounts';
 import {
-  BB_FEEDS, type BbFeed,
+  BB_FEEDS,
+  type BbFeed,
   BB_INTAKE_KINDS,
   BB_LIFT_KINDS,
   BB_LIFT_POSITIONS,
@@ -45,7 +47,8 @@ import {
   BB_INTAKE_LABELS,
   BB_INTAKE_MOUNT_LABELS,
   BB_MODE_BLURBS,
-  bbLauncherBlurb, BB_MODE_LABELS,
+  bbLauncherBlurb,
+  BB_MODE_LABELS,
   BB_MOUNT_POS_LABELS,
   bbLiftKindLabel,
 } from './labels';
@@ -83,6 +86,7 @@ import { bbDials } from './robotConfig';
  * so the click and the coerced result agree before the round-trip.
  */
 export interface BiobuzzBuilderProps {
+  section?: 'Frame' | 'Mechanisms';
   /** the spec being edited — already coerced by the host. */
   spec: RobotSpec;
   /** apply a partial edit. The host re-coerces and re-renders; this component does not. */
@@ -99,7 +103,7 @@ export interface BiobuzzBuilderProps {
  * more precision than one step, so printing more is never right.
  */
 function dialText(v: number, step: number): string {
-  const decimals = step >= 1 ? 0 : String(step).split('.')[1]?.length ?? 1;
+  const decimals = step >= 1 ? 0 : (String(step).split('.')[1]?.length ?? 1);
   return v.toFixed(decimals);
 }
 
@@ -264,7 +268,7 @@ function BbChassisMap({
   );
 }
 
-export function BiobuzzBuilder({ spec, setSpec }: BiobuzzBuilderProps) {
+export function BiobuzzBuilder({ spec, setSpec, section }: BiobuzzBuilderProps) {
   // THE TWO SLOTS, READ THROUGH THE CANONICAL RESOLVERS — never off the raw `scoreMode`/
   // `shooterMount`/`bbMech` fields directly, for the same reason `robot.ts` and `elements.ts`
   // don't either: `bbLauncherOf`/`bbLiftOf` are the ONE place "what launcher, and is there a
@@ -367,162 +371,172 @@ export function BiobuzzBuilder({ spec, setSpec }: BiobuzzBuilderProps) {
   return (
     <>
       {/* ---- FRAME: first, and re-clamped live by the mechanism blocks below it ---- */}
-      <h3 className="ds-subh">Frame</h3>
-      <div className="ds-fields">
-        <label className="ds-field">
-          <span className="cap">
-            Length <span className="val">{dialText(spec.length, BB_SIZE_STEP)}&quot;</span>
-          </span>
-          <input
-            className="ds-range"
-            type="range"
-            min={dials.length.min}
-            max={dials.length.max}
-            step={BB_SIZE_STEP}
-            value={spec.length}
-            aria-valuetext={`${dialText(spec.length, BB_SIZE_STEP)} inches`}
-            style={rangeFill(spec.length, dials.length.min, dials.length.max)}
-            onChange={(e) => setSpec({ length: Number(e.target.value) })}
-          />
-        </label>
-        <label className="ds-field">
-          <span className="cap">
-            Width <span className="val">{dialText(spec.width, BB_SIZE_STEP)}&quot;</span>
-          </span>
-          <input
-            className="ds-range"
-            type="range"
-            min={dials.width.min}
-            max={dials.width.max}
-            step={BB_SIZE_STEP}
-            value={spec.width}
-            aria-valuetext={`${dialText(spec.width, BB_SIZE_STEP)} inches`}
-            style={rangeFill(spec.width, dials.width.min, dials.width.max)}
-            onChange={(e) => setSpec({ width: Number(e.target.value) })}
-          />
-        </label>
-        <label className="ds-field">
-          <span className="cap">
-            Mass <span className="val">{dialText(spec.massLb, BB_MASS_STEP)} lb</span>
-          </span>
-          <input
-            className="ds-range"
-            type="range"
-            min={dials.mass.min}
-            max={dials.mass.max}
-            step={BB_MASS_STEP}
-            value={spec.massLb}
-            aria-valuetext={`${dialText(spec.massLb, BB_MASS_STEP)} pounds`}
-            style={rangeFill(spec.massLb, dials.mass.min, dials.mass.max)}
-            onChange={(e) => setSpec({ massLb: Number(e.target.value) })}
-          />
-        </label>
-        {/* HOPPER sits with the FRAME, under the dimensions, because that is what sets it: the
+      {section !== 'Mechanisms' && (
+        <>
+          <h3 className="ds-subh">Fine adjustments</h3>
+          <div className="ds-fields">
+            <label className="ds-field">
+              <span className="cap">
+                Length <span className="val">{dialText(spec.length, BB_SIZE_STEP)}&quot;</span>
+              </span>
+              <input
+                className="ds-range"
+                type="range"
+                min={dials.length.min}
+                max={dials.length.max}
+                step={BB_SIZE_STEP}
+                value={spec.length}
+                aria-valuetext={`${dialText(spec.length, BB_SIZE_STEP)} inches`}
+                style={rangeFill(spec.length, dials.length.min, dials.length.max)}
+                onChange={(e) => setSpec({ length: Number(e.target.value) })}
+              />
+            </label>
+            <label className="ds-field">
+              <span className="cap">
+                Width <span className="val">{dialText(spec.width, BB_SIZE_STEP)}&quot;</span>
+              </span>
+              <input
+                className="ds-range"
+                type="range"
+                min={dials.width.min}
+                max={dials.width.max}
+                step={BB_SIZE_STEP}
+                value={spec.width}
+                aria-valuetext={`${dialText(spec.width, BB_SIZE_STEP)} inches`}
+                style={rangeFill(spec.width, dials.width.min, dials.width.max)}
+                onChange={(e) => setSpec({ width: Number(e.target.value) })}
+              />
+            </label>
+            <label className="ds-field">
+              <span className="cap">
+                Mass <span className="val">{dialText(spec.massLb, BB_MASS_STEP)} lb</span>
+              </span>
+              <input
+                className="ds-range"
+                type="range"
+                min={dials.mass.min}
+                max={dials.mass.max}
+                step={BB_MASS_STEP}
+                value={spec.massLb}
+                aria-valuetext={`${dialText(spec.massLb, BB_MASS_STEP)} pounds`}
+                style={rangeFill(spec.massLb, dials.mass.min, dials.mass.max)}
+                onChange={(e) => setSpec({ massLb: Number(e.target.value) })}
+              />
+            </label>
+            {/* HOPPER sits with the FRAME, under the dimensions, because that is what sets it: the
             cap is footprint × archetype × intake mount (`bbStorageMax`), clamped to the owner's
             4-element cap (2026-09-12).
             Full-width on its own row deliberately — a fourth 140px column would orphan-wrap.
             POLLEN, not "balls": it is the word on the field. */}
-        <label className="ds-field wide">
-          <span className="cap">
-            Hopper{' '}
-            <span className="val">
-              {store} / {dials.storage.max} pollen
-            </span>
-          </span>
-          <input
-            className="ds-range"
-            type="range"
-            min={BB_STORAGE_MIN}
-            max={dials.storage.max}
-            step={1}
-            value={store}
-            aria-valuetext={`${store} of ${dials.storage.max} pollen`}
-            style={rangeFill(store, BB_STORAGE_MIN, dials.storage.max)}
-            onChange={(e) => setSpec({ ballStorage: Number(e.target.value) })}
-          />
-        </label>
-        {/* HEIGHT, the robot's TOTAL height — the third chassis dimension (the 3D chassis
+            <label className="ds-field wide">
+              <span className="cap">
+                Hopper{' '}
+                <span className="val">
+                  {store} / {dials.storage.max} pollen
+                </span>
+              </span>
+              <input
+                className="ds-range"
+                type="range"
+                min={BB_STORAGE_MIN}
+                max={dials.storage.max}
+                step={1}
+                value={store}
+                aria-valuetext={`${store} of ${dials.storage.max} pollen`}
+                style={rangeFill(store, BB_STORAGE_MIN, dials.storage.max)}
+                onChange={(e) => setSpec({ ballStorage: Number(e.target.value) })}
+              />
+            </label>
+            {/* HEIGHT, the robot's TOTAL height — the third chassis dimension (the 3D chassis
             collider is capped at it). It sits with LENGTH and WIDTH because it is the same kind
             of number. It stops at `BB3_HEIGHT_MAX` (18), R102's starting cube, so no build has
             to fold to start and there is no stow height to declare. */}
-        <label className="ds-field">
-          <span className="cap">
-            Height <span className="val">{dialText(deployed, 1)}&quot;</span>
-          </span>
-          <input
-            className="ds-range"
-            type="range"
-            min={BB3_HEIGHT_MIN}
-            max={BB3_HEIGHT_MAX}
-            step={1}
-            value={deployed}
-            aria-valuetext={`${dialText(deployed, 1)} inches`}
-            style={rangeFill(deployed, BB3_HEIGHT_MIN, BB3_HEIGHT_MAX)}
-            onChange={(e) => setSpec({ heightIn: Number(e.target.value) })}
-          />
-        </label>
-      </div>
-
-      {/* ---- INTAKE ---- */}
-      <h3 className="ds-subh">Intake</h3>
-      {/* THREE cards, same anatomy as the launcher picker below: every build carries an intake,
+            <label className="ds-field">
+              <span className="cap">
+                Height <span className="val">{dialText(deployed, 1)}&quot;</span>
+              </span>
+              <input
+                className="ds-range"
+                type="range"
+                min={BB3_HEIGHT_MIN}
+                max={BB3_HEIGHT_MAX}
+                step={1}
+                value={deployed}
+                aria-valuetext={`${dialText(deployed, 1)} inches`}
+                style={rangeFill(deployed, BB3_HEIGHT_MIN, BB3_HEIGHT_MAX)}
+                onChange={(e) => setSpec({ heightIn: Number(e.target.value) })}
+              />
+            </label>
+          </div>
+        </>
+      )}
+      {section !== 'Frame' && (
+        <>
+          <h3 className="ds-subh">Intake</h3>
+          {/* THREE cards, same anatomy as the launcher picker below: every build carries an intake,
           so there is no "none" to offer. All three take a ground POLLEN identically; the blurb
           says the one thing that actually differs — whether it reaches into a FLOWER. */}
-      <div className="ds-opts card4">
-        {BB_INTAKE_KINDS.map((k) => (
-          <button
-            key={k}
-            className={`ds-opt ${intakeKind === k ? 'on' : ''}`}
-            aria-pressed={intakeKind === k}
-            onClick={() => pickIntake(k)}
-          >
-            <span className="ot">{BB_INTAKE_LABELS[k]}</span>
-            <span className="od">{BB_INTAKE_KIND_BLURBS[k]}</span>
-          </button>
-        ))}
-      </div>
-      <div className="ds-opts four">
-        {BB_INTAKE_MOUNTS.map((m) => (
-          <button
-            key={m}
-            className={`ds-opt mini ${bbIntakeMountOf(spec) === m ? 'on' : ''}`}
-            aria-pressed={bbIntakeMountOf(spec) === m}
-            onClick={() => setSpec({ intakeMount: m })}
-          >
-            <span className="ot">{BB_INTAKE_MOUNT_LABELS[m]}</span>
-          </button>
-        ))}
-      </div>
+          <div className="ds-opts card4">
+            {BB_INTAKE_KINDS.map((k) => (
+              <button
+                key={k}
+                className={`ds-opt ${intakeKind === k ? 'on' : ''}`}
+                aria-pressed={intakeKind === k}
+                onClick={() => pickIntake(k)}
+              >
+                <PartSketch part={k} />
+                <span className="ot">{BB_INTAKE_LABELS[k]}</span>
+                <span className="od">{BB_INTAKE_KIND_BLURBS[k]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="ds-opts four">
+            {BB_INTAKE_MOUNTS.map((m) => (
+              <button
+                key={m}
+                className={`ds-opt mini ${bbIntakeMountOf(spec) === m ? 'on' : ''}`}
+                aria-pressed={bbIntakeMountOf(spec) === m}
+                onClick={() => setSpec({ intakeMount: m })}
+              >
+                <span className="ot">{BB_INTAKE_MOUNT_LABELS[m]}</span>
+              </button>
+            ))}
+          </div>
 
-
-      {/* ---- LAUNCHER ---- */}
-      <h3 className="ds-subh">Launcher</h3>
-      {/* THREE cards: a launcher is mandatory, so there is no "none" to offer. `card4`, not
+          {/* ---- LAUNCHER ---- */}
+          <h3 className="ds-subh">Launcher</h3>
+          {/* THREE cards: a launcher is mandatory, so there is no "none" to offer. `card4`, not
           `three`: a fixed three-up squeezed each blurb to one word a line on a phone. */}
-      <div className="ds-opts card4">
-        {BB_SCORE_MODES.map((m) => (
-          <button
-            key={m}
-            className={`ds-opt ${!launcher.feed && launcher.kind === m ? 'on' : ''}`}
-            aria-pressed={!launcher.feed && launcher.kind === m}
-            onClick={() => pickLauncher(m)}
-          >
-            <span className="ot">{BB_MODE_LABELS[m]}</span>
-            <span className="od">{BB_MODE_BLURBS[m]}</span>
-          </button>
-        ))}
-        {(Object.keys(BB_FEEDS) as BbFeed[]).map((feed) => {
-          const next = { kind: 'dumper', mount: launcher.mount, hoodDeg: launcher.hoodDeg, feed } as const;
-          return (
-            <button key={feed} className={`ds-opt ${launcher.feed === feed ? 'on' : ''}`}
-              aria-pressed={launcher.feed === feed} onClick={() => send(next, lift)}>
-              <span className="ot">{BB_FEEDS[feed].name}</span>
-              <span className="od">{bbLauncherBlurb(next)}</span>
-            </button>
-          );
-        })}
-      </div>
-      {/* The mount means a different thing per launcher, so it is a different picker.
+          <div className="ds-opts card4">
+            {BB_SCORE_MODES.map((m) => (
+              <button
+                key={m}
+                className={`ds-opt ${!launcher.feed && launcher.kind === m ? 'on' : ''}`}
+                aria-pressed={!launcher.feed && launcher.kind === m}
+                onClick={() => pickLauncher(m)}
+              >
+                <PartSketch part={m} />
+                <span className="ot">{BB_MODE_LABELS[m]}</span>
+                <span className="od">{BB_MODE_BLURBS[m]}</span>
+              </button>
+            ))}
+            {(Object.keys(BB_FEEDS) as BbFeed[]).map((feed) => {
+              const next = { kind: 'dumper', mount: launcher.mount, hoodDeg: launcher.hoodDeg, feed } as const;
+              return (
+                <button
+                  key={feed}
+                  className={`ds-opt ${launcher.feed === feed ? 'on' : ''}`}
+                  aria-pressed={launcher.feed === feed}
+                  onClick={() => send(next, lift)}
+                >
+                  <PartSketch part={feed} />
+                  <span className="ot">{BB_FEEDS[feed].name}</span>
+                  <span className="od">{bbLauncherBlurb(next)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {/* The mount means a different thing per launcher, so it is a different picker.
           SINGLE TURRET: where the turret is BOLTED. It aims itself, so this is a position, not
           a facing. Nine positions laid out as a 3x3 map of the chassis (front row on top).
           DOUBLE TURRET: two such maps, one per turret, each greying out where the other turret
@@ -532,100 +546,105 @@ export function BiobuzzBuilder({ spec, setSpec }: BiobuzzBuilderProps) {
 
           NO CELL IS GATED against the sweeper: the launcher sits ABOVE the deck and the sweeper
           on the floor, so a front sweeper feeding a front dumper is a legal build. */}
-      {launcher.kind === 'turret' && (
-        <BbChassisMap
-          caption="Turret position"
-          cells={BB_MOUNT_POSITIONS}
-          at={launcher.mount}
-          marks={tubeMarks}
-          onPick={pickLauncherMount}
-        />
-      )}
-      {launcher.kind === 'twinturret' && (
-        // SIDE BY SIDE in a `.ds-fields` row, not stacked: the two turrets are picked against
-        // each other — each map greys out where the other one is — and stacked they were two
-        // screens apart on a narrow build column.
-        <div className="ds-fields">
-          <BbChassisMap
-            caption="POLLEN turret"
-            mark="turret"
-            cells={BB_MOUNT_POSITIONS}
-            at={launcher.mount}
-            marks={{ ...tubeMarks, [mount2]: 'nectar' }}
-            blocked={(m) => twinCellBlock(m, launcher.mount, mount2, 'NECTAR')}
-            onPick={pickLauncherMount}
-          />
-          <BbChassisMap
-            caption="NECTAR turret"
-            mark="nectar"
-            cells={BB_MOUNT_POSITIONS}
-            at={mount2}
-            marks={{ ...tubeMarks, [launcher.mount]: 'turret' }}
-            blocked={(m) => twinCellBlock(m, mount2, launcher.mount, 'POLLEN')}
-            onPick={pickMount2}
-          />
-        </div>
-      )}
-      {launcher.kind === 'dumper' && launcher.feed !== 'trainer' && (
-        // FOUR targets on the same nine-cell chassis. The corners and the centre are drawn as
-        // frame rather than left out: a dumper's launch line spans a whole side, so a corner is
-        // not a place it can be built, and showing the frame is what says so.
-        <BbChassisMap
-          caption="Firing edge"
-          cells={BB_SHOOTER_EDGES}
-          at={launcher.mount}
-          marks={tubeMarks}
-          onPick={pickLauncherMount}
-        />
-      )}
-      {/* NO ELEVATION DIAL FOR EITHER. A turret solves its own elevation per shot, and a dumper
+          {launcher.kind === 'turret' && (
+            <BbChassisMap
+              caption="Turret position"
+              cells={BB_MOUNT_POSITIONS}
+              at={launcher.mount}
+              marks={tubeMarks}
+              onPick={pickLauncherMount}
+            />
+          )}
+          {launcher.kind === 'twinturret' && (
+            // SIDE BY SIDE in a `.ds-fields` row, not stacked: the two turrets are picked against
+            // each other — each map greys out where the other one is — and stacked they were two
+            // screens apart on a narrow build column.
+            <div className="ds-fields">
+              <BbChassisMap
+                caption="POLLEN turret"
+                mark="turret"
+                cells={BB_MOUNT_POSITIONS}
+                at={launcher.mount}
+                marks={{ ...tubeMarks, [mount2]: 'nectar' }}
+                blocked={(m) => twinCellBlock(m, launcher.mount, mount2, 'NECTAR')}
+                onPick={pickLauncherMount}
+              />
+              <BbChassisMap
+                caption="NECTAR turret"
+                mark="nectar"
+                cells={BB_MOUNT_POSITIONS}
+                at={mount2}
+                marks={{ ...tubeMarks, [launcher.mount]: 'turret' }}
+                blocked={(m) => twinCellBlock(m, mount2, launcher.mount, 'POLLEN')}
+                onPick={pickMount2}
+              />
+            </div>
+          )}
+          {launcher.kind === 'dumper' && launcher.feed !== 'trainer' && (
+            // FOUR targets on the same nine-cell chassis. The corners and the centre are drawn as
+            // frame rather than left out: a dumper's launch line spans a whole side, so a corner is
+            // not a place it can be built, and showing the frame is what says so.
+            <BbChassisMap
+              caption="Firing edge"
+              cells={BB_SHOOTER_EDGES}
+              at={launcher.mount}
+              marks={tubeMarks}
+              onPick={pickLauncherMount}
+            />
+          )}
+          {/* NO ELEVATION DIAL FOR EITHER. A turret solves its own elevation per shot, and a dumper
           lobs each dump for its distance (owner, 2026-09-13 — `bbLobThrow`), so a Hood slider
           would offer a control the sim never reads.
           ONLY THE DUMPER SAYS SO. Its line carries a NUMBER that is nowhere else on the screen;
           the turret's said that the control it does not have is not needed, which is a sentence
           about an absence (`docs/ui-standard.md` §8). */}
-      {!launcher.feed && !bbIsTurreted(launcher) && (
-        <p className="ds-hint">Lobs its load from up to {BB_DUMP_MAX_DIST} in away.</p>
-      )}
+          {!launcher.feed && !bbIsTurreted(launcher) && (
+            <p className="ds-hint">Lobs its load from up to {BB_DUMP_MAX_DIST} in away.</p>
+          )}
 
-
-      {/* ---- FLOWER SCORING: the Box Tube ---- */}
-      <h3 className="ds-subh">Flower scoring</h3>
-      {/* label-only, so `mini` chips — the same size as every other label-only pick in the builder */}
-      <div className="ds-opts two">
-        <button className={`ds-opt mini ${lift === null ? 'on' : ''}`} aria-pressed={lift === null} onClick={() => pickLift(null)}>
-          <span className="ot">None</span>
-        </button>
-        {BB_LIFT_KINDS.map((k) => (
-          <button
-            key={k}
-            className={`ds-opt mini ${lift?.kind === k ? 'on' : ''}`}
-            aria-pressed={lift?.kind === k}
-            onClick={() => pickLift(k)}>
-            <span className="ot">{bbLiftKindLabel(k)}</span>
-          </button>
-        ))}
-      </div>
-      {lift && (
-        /* The same chassis map. A tube and a launcher both sit ABOVE the deck, so this one CAN
+          {/* ---- FLOWER SCORING: the Box Tube ---- */}
+          <h3 className="ds-subh">Flower scoring</h3>
+          {/* label-only, so `mini` chips — the same size as every other label-only pick in the builder */}
+          <div className="ds-opts two">
+            <button
+              className={`ds-opt mini ${lift === null ? 'on' : ''}`}
+              aria-pressed={lift === null}
+              onClick={() => pickLift(null)}
+            >
+              <span className="ot">None</span>
+            </button>
+            {BB_LIFT_KINDS.map((k) => (
+              <button
+                key={k}
+                className={`ds-opt mini ${lift?.kind === k ? 'on' : ''}`}
+                aria-pressed={lift?.kind === k}
+                onClick={() => pickLift(k)}
+              >
+                <span className="ot">{bbLiftKindLabel(k)}</span>
+              </button>
+            ))}
+          </div>
+          {lift && (
+            /* The same chassis map. A tube and a launcher both sit ABOVE the deck, so this one CAN
            clash with the launcher — both turrets of a double turret, or a dumper's whole edge
            (`bbLauncherBlocker`), which is why the map draws where the launcher is. The centre is
            frame, never a target: the placement point has to sit past a chassis edge to reach a
            FLOWER. No height dial — a tube places at a point. */
-        <BbChassisMap
-          caption="Tube position"
-          cells={BB_LIFT_POSITIONS}
-          at={lift.mount}
-          marks={launcherMarks}
-          blocked={(m) =>
-            lift.mount !== m && blockers.some((b) => mountsClash({ pos: m, spansEdge: false }, b))
-              ? 'The launcher is mounted here'
-              : undefined
-          }
-          onPick={pickLiftMount}
-        />
+            <BbChassisMap
+              caption="Tube position"
+              cells={BB_LIFT_POSITIONS}
+              at={lift.mount}
+              marks={launcherMarks}
+              blocked={(m) =>
+                lift.mount !== m && blockers.some((b) => mountsClash({ pos: m, spansEdge: false }, b))
+                  ? 'The launcher is mounted here'
+                  : undefined
+              }
+              onPick={pickLiftMount}
+            />
+          )}
+        </>
       )}
-
     </>
   );
 }

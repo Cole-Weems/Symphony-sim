@@ -15,6 +15,23 @@ Three games ("seasons") are playable:
 - **BIOBUZZ presented by RTX** (FTC 2026–27) — full match, scored and ranked,
   playable in 2D or 3D physics + view.
 
+## Build a robot
+
+Open **Garage → Robot** in any season. Start with Scout for a gentle mecanum drive,
+Anchor for contact, Relay for speed, Pivot for tight turns, Switchback for two drive
+modes, or Courier for a wider frame. Each season has its own equipment. BIOBUZZ
+also offers four StarterBots.
+
+1. Pick **Drive** to see the five wheel layouts. Start with Control, Balanced or
+   Sprint, then fine-tune wheel RPM. Butterfly has a separate traction gearing.
+2. Choose **Mechanisms** to change how the robot collects and scores. Use **Frame**
+   to size it around those parts. The footprint drawing shows the bare chassis.
+3. Use **Compare** to pin a build, try changes, and compare simulated performance.
+   The reference and the last 40 edits are kept while the robot editor is open.
+4. Choose **Finish** for identity and appearance. **Assists** controls driver aids.
+   Changes apply immediately. **Save this robot** keeps a separate copy in one of
+   three slots per season. Park speed and tank stick layout are driver settings.
+
 ## Practice with the simulated Driver Station
 
 Select a season, configure your robot in **Garage**, then choose **Play → Solo practice**.
@@ -92,6 +109,7 @@ operator information, sitemap and external community links for your installation
 ```bash
 npm install
 npm run dev        # dev server at http://localhost:5173
+npm run test:workshop # model validation, dimensions, drive metrics and replay
 npm run test:station # AUTO, controls, score changes, replay and faults
 npm test           # headless sim verification
 npm run build      # tsc (strict) + vite build

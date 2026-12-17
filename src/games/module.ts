@@ -267,6 +267,7 @@ export interface GameModule extends GameSimModule {
 
 /** props for `GameModule.Builder` and `GameModule.DrivingRows` */
 export interface GameBuilderProps {
+  section?: 'Frame' | 'Mechanisms';
   spec: RobotSpec;
   /** apply a PARTIAL spec change (the caller owns storage + coercion) */
   onChange(patch: Partial<RobotSpec>): void;

@@ -1,6 +1,9 @@
+import { useMemo, useState, useRef } from 'react';
+import { pages, type Page, DriveOptions, Comparison, FramePlan, PartSketch } from './Workshop';
+import { workshopModels, sameBuild } from './workshopModels';
 import type { CSSProperties, ReactNode } from 'react';
 import type { GameSettings } from '../types';
-import type { ChainScoreMode, DrivetrainType, IntakeStyle, RobotSpec } from '../types';
+import type { ChainScoreMode, IntakeStyle, RobotSpec } from '../types';
 import { MAX_SAVED_ROBOTS, ROBOT_PRESETS, CHASSIS_COLORS, CHASSIS_COLOR_KEYS, chassisFill } from '../config';
 import {
   ACCENT_KEYS,
@@ -73,7 +76,7 @@ import { coerceSpec, coerceAssists, PLAYER_ASSISTS } from '../sim/spawn';
 import { RobotPreview } from './RobotPreview';
 import { ChainRobotPreview } from '../games/chain/RobotPreview';
 import { moduleFor } from '../games';
-import { DRIVETRAIN_LABELS, buildWords, teamLine } from './robotLabels';
+import { buildWords, teamLine } from './robotLabels';
 import { RobotCard } from './RobotCard';
 import { Marquee } from './Marquee';
 import { OptRow, ToggleRow } from './OptRow';
@@ -129,7 +132,12 @@ function chainSpecMatches(a: RobotSpec, b: RobotSpec): boolean {
     intakeMountOf(a) === intakeMountOf(b) &&
     shooterMountOf(a) === shooterMountOf(b) &&
     (a.ballStorage ?? 0) === (b.ballStorage ?? 0) &&
-    (a.groundClearance ?? 0) === (b.groundClearance ?? 0)
+    (a.groundClearance ?? 0) === (b.groundClearance ?? 0) &&
+    a.catalystType === b.catalystType &&
+    a.catalystMount === b.catalystMount &&
+    a.catalystSwing === b.catalystSwing &&
+    a.catapultYaw === b.catapultYaw &&
+    a.catapultRange === b.catapultRange
   );
 }
 
@@ -290,13 +298,7 @@ function plateShape(plate: Plate, accentHex: string): ReactNode {
  * shows the CURRENT key — never a blanket "supporter perk", which used to be the only
  * thing a free player's caption ever said.
  */
-function CosmeticsRows({
-  spec,
-  onPick,
-}: {
-  spec: RobotSpec;
-  onPick: (patch: Partial<RobotSpec>) => void;
-}) {
+function CosmeticsRows({ spec, onPick }: { spec: RobotSpec; onPick: (patch: Partial<RobotSpec>) => void }) {
   /**
    * ⚠️ **THIS WAS A HARDCODED EMPTY LIST UNTIL `decal:star` EXISTED, AND THAT MADE THE FIRST
    * EARNED COSMETIC UNSELECTABLE.** The placeholder was honest about itself — "no earned
@@ -452,18 +454,66 @@ const CATAPULT_DIRS: { label: string; yaw: number | null; title: string }[] = [
   { label: 'B·RIGHT', yaw: -135, title: 'back-right' },
 ];
 
-export function Menu({ settings, onChange }: Props) {
-  const set = (patch: Partial<GameSettings>) => onChange({ ...settings, ...patch });
-  // Apply a fully-formed spec. ASSISTS RIDE THE ROBOT, so the ACTIVE assists always
-  // re-mirror from the incoming spec — loading a preset or a saved robot (or switching
-  // games, via switchGame) brings that robot's own drive frame + automation with it.
-  // Used by the drivetrain buttons, the intake/slider edits (via setSpec), and loads.
-  const applySpec = (next: RobotSpec) => {
+export function Menu(props: Props) {
+  return <WorkshopMenu key={props.settings.game} {...props} />;
+}
+
+function WorkshopMenu({ settings, onChange }: Props) {
+  const [page, setPage] = useState<Page>('Models');
+  const [reference, setReference] = useState(settings.spec);
+  type Snapshot = Pick<GameSettings, 'spec' | 'parkSpeedPct' | 'tankControlMode'>;
+  const snapshot: Snapshot = {
+    spec: settings.spec,
+    parkSpeedPct: settings.parkSpeedPct,
+    tankControlMode: settings.tankControlMode,
+  };
+  const [past, setPast] = useState<Snapshot[]>([]);
+  const [future, setFuture] = useState<Snapshot[]>([]);
+  const tabs = useRef<HTMLElement>(null);
+  const steps = Object.keys(pages) as Page[];
+  const jump = (p: Page) => {
+    setPage(p);
+    const target = tabs.current?.querySelectorAll('button')[steps.indexOf(p)];
+    target?.focus({ preventScroll: true });
+    tabs.current?.scrollIntoView({ block: 'center' });
+  };
+  const models = useMemo(() => workshopModels(settings.game), [settings.game]);
+  const group = useRef<EventTarget | null>(null);
+  const recorded = useRef(false);
+  const [note, setNote] = useState('');
+
+  const set = (patch: Partial<GameSettings>) => {
+    setNote('');
+    onChange({ ...settings, ...patch });
+  };
+  const load = (next: Snapshot) =>
     onChange({
       ...settings,
-      spec: next,
-      assists: coerceAssists(next.assists, PLAYER_ASSISTS),
+      ...next,
+      assists: coerceAssists(next.spec.assists, PLAYER_ASSISTS),
     });
+  // Group a continuous slider gesture or text edit into one history entry.
+  const edit = (patch: Partial<Snapshot>) => {
+    if (!group.current || !recorded.current) setPast((prev) => [...prev.slice(-39), snapshot]);
+    recorded.current = true;
+    setFuture([]);
+    setNote('');
+    load({ ...snapshot, ...patch });
+  };
+  const applySpec = (spec: RobotSpec) => edit({ spec });
+  const undo = () => {
+    if (!past.length) return;
+    setPast(past.slice(0, -1));
+    setFuture([...future, snapshot]);
+    load(past[past.length - 1]);
+    setNote('Edit undone');
+  };
+  const redo = () => {
+    if (!future.length) return;
+    setFuture(future.slice(0, -1));
+    setPast([...past, snapshot]);
+    load(future[future.length - 1]);
+    setNote('Edit restored');
   };
   // any spec edit RE-CLAMPS all coupled values (mass floor moves with drivetrain +
   // flywheel inertia; rpm ceiling with drivetrain; length with the intake preset)
@@ -481,17 +531,17 @@ export function Menu({ settings, onChange }: Props) {
       teamName: merged.teamName,
     };
     applySpec(next);
+    const changed = (['length', 'width', 'massLb', 'driveRpm', 'ballStorage'] as const)
+      .filter((k) => next[k] !== undefined && merged[k] !== undefined && next[k] !== merged[k])
+      .map((k) => ({ length: 'length', width: 'width', massLb: 'mass', driveRpm: 'RPM', ballStorage: 'storage' })[k]);
+    if (changed.length) setNote('Adjusted to fit: ' + changed.join(', '));
   };
   // an assist edit writes ONTO THE ROBOT (`spec.assists`) and mirrors to the active
   // `assists`, so the choice is saved with the build — it rides saved-robot slots, the
   // per-game loadout, and account sync, instead of being a separate global preference.
   const setAssist = (patch: Partial<GameSettings['assists']>) => {
     const merged = { ...settings.assists, ...patch };
-    onChange({
-      ...settings,
-      spec: { ...settings.spec, assists: merged },
-      assists: merged,
-    });
+    applySpec({ ...settings.spec, assists: merged });
   };
 
   const spec = settings.spec;
@@ -534,11 +584,10 @@ export function Menu({ settings, onChange }: Props) {
     ? lengthLimits(spec.intake)
     : { min: crSize.minLength, max: crSize.maxLength };
   const dtWidth = widthLimits(spec.intake, spec.drivetrain);
-  const { min: minWidth, max: maxWidth } = isDecode
-    ? dtWidth
-    : { min: crSize.minWidth, max: crSize.maxWidth };
+  const { min: minWidth, max: maxWidth } = isDecode ? dtWidth : { min: crSize.minWidth, max: crSize.maxWidth };
   const rpmRange = rpmLimits(spec.drivetrain);
-  const fixedGear = settings.game === 'biobuzz' && spec.drivetrain === 'tank' && spec.bbMech?.launcher.feed === 'trainer';
+  const fixedGear =
+    settings.game === 'biobuzz' && spec.drivetrain === 'tank' && spec.bbMech?.launcher.feed === 'trainer';
   const minRpm = fixedGear ? spec.driveRpm : rpmRange.min;
   const maxRpm = rpmRange.max;
   // BUTTERFLY carries two independently geared wheel sets, so it gets a SECOND rpm slider.
@@ -560,7 +609,13 @@ export function Menu({ settings, onChange }: Props) {
   // an `else`, so BIOBUZZ was being offered Chain Reaction's robots under Chain Reaction's
   // labels. `mod.presets ? <slot> : <existing branch, unchanged>` — see `games/module.ts`.
   const gamePresets = mod.presets;
-  const presets = gamePresets ? gamePresets.list : isDecode ? ROBOT_PRESETS : CHAIN_PRESETS;
+  const presets = useMemo(
+    () =>
+      (gamePresets ? gamePresets.list : isDecode ? ROBOT_PRESETS : CHAIN_PRESETS).map((p) =>
+        coerceSpec(p, undefined, settings.game),
+      ),
+    [gamePresets, isDecode, settings.game],
+  );
   const presetMatches = gamePresets ? gamePresets.matches : isDecode ? specMatches : chainSpecMatches;
   // how many leading cards are real robots rather than archetype demos; each gets a "Real robot"
   // badge. 0 ⇒ none (every current non-slot game is one or the other).
@@ -584,11 +639,17 @@ export function Menu({ settings, onChange }: Props) {
   // ---- the player's SAVED robot library (their own full robots, up to 3) ----
   const savedRobots = settings.savedRobots;
   // a saved slot is the active one when the whole robot matches (identity + build)
-  const sameRobot = (a: RobotSpec, b: RobotSpec): boolean =>
-    specMatches(a, b) &&
-    a.name === b.name &&
-    a.teamName === b.teamName &&
-    a.teamNumber === b.teamNumber;
+  const sameRobot = (a: RobotSpec, b: RobotSpec) => sameBuild(a, b, settings.game);
+  const selectModel = (p: RobotSpec) => {
+    applySpec(
+      coerceSpec(
+        { ...p, name: spec.name, teamName: spec.teamName, teamNumber: spec.teamNumber },
+        undefined,
+        settings.game,
+      ),
+    );
+    setNote(p.name + ' loaded');
+  };
   const alreadySaved = savedRobots.some((r) => sameRobot(spec, r));
   /** why Save is off, or undefined when it is on */
   const saveBlocked = alreadySaved
@@ -599,9 +660,11 @@ export function Menu({ settings, onChange }: Props) {
   const saveCurrentRobot = (): void => {
     if (saveBlocked) return;
     set({ savedRobots: [...savedRobots, { ...spec }] });
+    setNote('Saved to Models');
   };
-  const deleteSavedRobot = (i: number): void =>
-    set({ savedRobots: savedRobots.filter((_, j) => j !== i) });
+  const deleteSavedRobot = (i: number): void => set({ savedRobots: savedRobots.filter((_, j) => j !== i) });
+
+  const fit = (patch: Partial<RobotSpec>) => coerceSpec({ ...spec, ...patch }, undefined, settings.game);
 
   function selectIntake(intake: IntakeStyle) {
     // setSpec re-clamps chassis length into the new preset's range (18in cube)
@@ -611,7 +674,31 @@ export function Menu({ settings, onChange }: Props) {
   return (
     <>
       {/* the page heading is owned by the Configure host */}
-      <div className="ds-robot">
+      <div
+        className="ds-robot garage"
+        onFocusCapture={(e) => {
+          if (e.target instanceof HTMLInputElement && ['text', 'number'].includes(e.target.type)) {
+            group.current = e.target;
+            recorded.current = false;
+          }
+        }}
+        onBlurCapture={(e) => {
+          if (group.current === e.target) group.current = null;
+        }}
+        onPointerDownCapture={(e) => {
+          if (group.current !== e.target) group.current = null;
+          if (e.target instanceof HTMLInputElement && e.target.type === 'range') {
+            group.current = e.target;
+            recorded.current = false;
+          }
+        }}
+        onPointerUpCapture={() => {
+          if (group.current instanceof HTMLInputElement && group.current.type === 'range') group.current = null;
+        }}
+        onPointerCancelCapture={() => {
+          group.current = null;
+        }}
+      >
         {/* ---------- robot hero ----------
             PINNED AT THE TOP from 1100px up (owner, 2026-09-22), and ONE card at every width: the
             picture, who the robot is, what it is built from, and how it drives. It was a strip of
@@ -660,760 +747,759 @@ export function Menu({ settings, onChange }: Props) {
           </div>
         </div>
 
-        {/* ---------- START FROM: the player's own garage, then the presets ----------
-            ONE panel, and the garage is in it only when there is something in it. It used to be
-            the FIRST section on the page in every state, so a new player's first screen was an
-            empty `SAVED ROBOTS 0/3` sitting above the presets that would actually give them a
-            robot. Saving moved to where you are when you have finished building — the Build
-            panel's header action. */}
+        <div className="garage-actions">
+          <button className="ds-btn small" disabled={!past.length} onClick={undo}>
+            Undo
+          </button>
+          <button className="ds-btn small" disabled={!future.length} onClick={redo}>
+            Redo
+          </button>
+          <span role="status">{note || saveBlocked || `${savedRobots.length} of ${MAX_SAVED_ROBOTS} saved`}</span>
+          <button
+            className="ds-btn small primary"
+            disabled={!!saveBlocked}
+            title={saveBlocked}
+            onClick={saveCurrentRobot}
+          >
+            Save this robot
+          </button>
+        </div>
+        <nav ref={tabs} className="garage-tabs" aria-label="Robot builder">
+          {steps.map((p) => (
+            <button key={p} aria-pressed={page === p} onClick={() => setPage(p)}>
+              {p}
+            </button>
+          ))}
+        </nav>
         <section className="ds-panel">
           <div className="ds-panel-h">
-            <h2 className="ds-panel-title">Start from</h2>
+            <h2 className="ds-panel-title">{page}</h2>
           </div>
-          <div className="ds-panel-body stack">
-            {/* ONE CARD SYSTEM for both rows (`RobotCard`): a name, a team when there is one, and
+          <p className="garage-help">{pages[page]}</p>
+          {page === 'Compare' && (
+            <div className="ds-panel-body stack">
+              <Comparison
+                spec={spec}
+                base={reference}
+                pin={() => {
+                  setReference(spec);
+                  setNote('Reference updated');
+                }}
+                restore={() => applySpec(reference)}
+              />
+            </div>
+          )}
+          {page === 'Models' && (
+            <div className="ds-panel-body stack">
+              {/* ONE CARD SYSTEM for both rows (`RobotCard`): a name, a team when there is one, and
                 one build line. `.robots` is an auto-FILL grid, so a lone saved robot is one card
                 wide, the width of a preset, instead of a slab across the whole panel. */}
-            {savedRobots.length > 0 && (
-              <div className="ds-field">
-                <span className="cap">
-                  Your robots{' '}
-                  <span className="val">
-                    {savedRobots.length}/{MAX_SAVED_ROBOTS}
+              {savedRobots.length > 0 && (
+                <div className="ds-field">
+                  <span className="cap">
+                    Your robots{' '}
+                    <span className="val">
+                      {savedRobots.length}/{MAX_SAVED_ROBOTS}
+                    </span>
                   </span>
-                </span>
-                <div className="ds-opts robots">
-                  {savedRobots.map((r, i) => (
-                    <RobotCard
-                      key={i}
-                      spec={r}
-                      game={settings.game}
-                      on={sameRobot(spec, r)}
-                      team={teamLine(r)}
-                      // A PICTURE ON EVERY SAVED ROBOT, in every game (owner, 2026-09-23): the
-                      // game's own when it draws one (BIOBUZZ: the 3D render, or its schematic on
-                      // the 2D view), else the same 2D schematic the hero draws. The card's left
-                      // column; it never replaces the line.
-                      thumb={
-                        SavedThumb ? (
-                          <SavedThumb spec={r} alliance={settings.alliance} />
-                        ) : (
-                          <span className="ds-robot-card-thumb">{preview2d(r, 88)}</span>
-                        )
-                      }
-                      onPick={() => applySpec({ ...r })}
-                      onDelete={() => deleteSavedRobot(i)}
-                    />
-                  ))}
+                  <div className="ds-opts robots">
+                    {savedRobots.map((r, i) => (
+                      <RobotCard
+                        key={i}
+                        spec={r}
+                        game={settings.game}
+                        on={sameRobot(spec, r)}
+                        team={teamLine(r)}
+                        // A PICTURE ON EVERY SAVED ROBOT, in every game (owner, 2026-09-23): the
+                        // game's own when it draws one (BIOBUZZ: the 3D render, or its schematic on
+                        // the 2D view), else the same 2D schematic the hero draws. The card's left
+                        // column; it never replaces the line.
+                        thumb={
+                          SavedThumb ? (
+                            <SavedThumb spec={r} alliance={settings.alliance} />
+                          ) : (
+                            <span className="ds-robot-card-thumb">{preview2d(r, 88)}</span>
+                          )
+                        }
+                        onPick={() => applySpec({ ...r })}
+                        onDelete={() => deleteSavedRobot(i)}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="ds-field">
-              {(settings.game === 'biobuzz' ? [
-                { title: 'StarterBots', cards: presets.slice(0, realPresets), kits: true },
-                { title: 'Competition builds', cards: presets.slice(realPresets), kits: false },
-              ] : [{ title: 'Presets', cards: presets, kits: false }]).map(({ title, cards, kits }) => (
+              {[
+                ...(realPresets ? [{ title: 'StarterBots', list: presets.slice(0, realPresets) }] : []),
+                { title: 'Practice models', list: models.map((m) => m.spec) },
+                { title: 'Competition builds', list: presets.slice(realPresets) },
+              ].map(({ title, list }) => (
                 <div key={title} className="ds-field">
                   <span className="cap">{title}</span>
-                  <div className={kits ? 'ds-opts robots' : 'ds-opts robots strip'} role="group" aria-label={title} tabIndex={kits ? undefined : 0}>
-                    {cards.map((p, i) => (
+                  <div className="ds-opts robots" role="group" aria-label={title}>
+                    {list.map((p, i) => (
                       <RobotCard
                         key={p.name}
                         spec={p}
                         game={settings.game}
+                        thumb={<span className="ds-robot-card-thumb">{preview2d(p, 88)}</span>}
                         on={presetMatches(spec, p)}
-                        // `real` badges a documented, real-world robot. Marking the CARDS rather than
-                        // ruling a line between the two groups is what survives `.ds-opts` being an
-                        // auto-fill grid: a divider "after the fourth card" lands mid-row the moment
-                        // the grid reflows to three or five columns, but a per-card mark never lies.
-                        real={kits || (settings.game !== 'biobuzz' && i < realPresets)}
-                        // a REAL team's number and name are who built it. A demo's `teamName` is a
-                        // tagline ("Dumper · sweeps both ends, shifts to push") that the build line
-                        // under it already says, so it is not printed.
-                        team={p.teamNumber ? teamLine(p) : kits ? p.teamName : undefined}
-                        onPick={() =>
-                          // copy the BUILD only — keep the player's own name/team/number.
-                          // applySpec swaps assists to the preset's drivetrain slot (so the
-                          // Cypher swerve preset loads field-centric, the rest robot-centric).
-                          applySpec({
-                            ...p,
-                            name: spec.name,
-                            teamName: spec.teamName,
-                            teamNumber: spec.teamNumber,
-                          })
+                        team={
+                          title === 'Practice models'
+                            ? models[i].goal
+                            : p.teamNumber
+                              ? teamLine(p)
+                              : title === 'StarterBots'
+                                ? p.teamName
+                                : undefined
                         }
+                        onPick={() => selectModel(p)}
                       />
                     ))}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
-
-        {/* ---------- builder ----------
-            SAVE IS THE PANEL'S ACTION, not a card at the top of the page: you are here when
-            you have finished building, and this is the one button on the screen that adds
-            something rather than changing something. */}
-        <section className="ds-panel">
-          <div className="ds-panel-h">
-            <h2 className="ds-panel-title">Build</h2>
-            {/* THE DISABLED REASON IS SPOKEN, not only hovered: a `title` never reaches a
-                keyboard or a phone. Screen-reader text rather than a visible line, because the
-                reason flips on and off with every edit and a line appearing would move the panel. */}
-            <button
-              className="ds-btn small"
-              disabled={!!saveBlocked}
-              title={saveBlocked}
-              aria-describedby={saveBlocked ? 'ds-save-why' : undefined}
-              onClick={saveCurrentRobot}
-            >
-              Save this robot
-            </button>
-            {saveBlocked && (
-              <span id="ds-save-why" className="ds-sr">
-                {saveBlocked}
-              </span>
-            )}
-          </div>
-          <div className="ds-panel-body stack">
-            <div className="ds-fields">
-              <label className="ds-field">
-                <span className="cap">Robot name</span>
-                <input
-                  className="ds-input"
-                  type="text"
-                  maxLength={24}
-                  value={spec.name}
-                  onChange={(e) => setSpec({ name: e.target.value })}
-                />
-              </label>
-              <label className="ds-field">
-                <span className="cap">Team name</span>
-                <input
-                  className="ds-input"
-                  type="text"
-                  maxLength={48}
-                  value={spec.teamName}
-                  onChange={(e) => setSpec({ teamName: e.target.value })}
-                />
-              </label>
-              <label className="ds-field narrow">
-                <span className="cap">Team #</span>
-                <input
-                  className="ds-input"
-                  type="number"
-                  min={0}
-                  max={99999}
-                  value={spec.teamNumber || ''}
-                  onChange={(e) =>
-                    setSpec({ teamNumber: Math.max(0, Math.round(Number(e.target.value) || 0)) })
-                  }
-                />
-              </label>
-            </div>
-
-            {/* ONE SUBSYSTEM PER BLOCK. Each mechanism's picker sits with the sliders that
-                tune THAT mechanism (catapult range/yaw under Catalyst, RPM under Drivetrain,
-                storage under Scoring) instead of the old layout, where every picker came
-                first and every slider was pooled at the bottom — so the catapult sliders sat
-                under the chassis dimensions and read as frame settings.
-
-                ORDER IS LOAD-BEARING: FRAME (length/width/mass) comes LAST because every
-                block above clamps it — the catalyst and flywheel raise the mass floor, and
-                the drivetrain sets both mass and rpm. Picking
-                a mechanism and watching a slider below re-clamp reads as cause and effect;
-                the reverse reads as the builder fighting you. */}
-            <h3 className="ds-subh">Drivetrain</h3>
-            <div className="ds-opts five">
-              {(Object.keys(DRIVETRAIN_LABELS) as DrivetrainType[]).map((d) => (
-                <button
-                  key={d}
-                  aria-pressed={spec.drivetrain === d}
-                  className={`ds-opt mini ${spec.drivetrain === d ? 'on' : ''}`}
-                  onClick={() => setSpec({ drivetrain: d })}
-                >
-                  <span className="ot">{DRIVETRAIN_LABELS[d]}</span>
-                </button>
-              ))}
-            </div>
-            <div className="ds-fields">
-              <label className="ds-field">
-                <span className="cap">
-                  {isButterfly ? 'Mecanum RPM' : 'Drive RPM'} <span className="val">{spec.driveRpm}</span>
-                </span>
-                <input
-                  className="ds-range"
-                  type="range"
-                  disabled={fixedGear}
-                  min={minRpm}
-                  max={maxRpm}
-                  step={5}
-                  value={spec.driveRpm}
-                  aria-valuetext={`${spec.driveRpm} rpm`}
-                  style={rangeFill(spec.driveRpm, minRpm, maxRpm)}
-                  onChange={(e) => setSpec({ driveRpm: Number(e.target.value) })}
-                />
-              </label>
-              {isButterfly && (
+          )}
+          {page === 'Drive' && (
+            <div className="ds-panel-body stack">
+              <DriveOptions spec={spec} update={setSpec} fixed={fixedGear} />
+              <div className="ds-fields">
                 <label className="ds-field">
                   <span className="cap">
-                    Traction RPM <span className="val">{tankRpmValue}</span>
+                    {isButterfly ? 'Mecanum RPM' : 'Drive RPM'} <span className="val">{spec.driveRpm}</span>
                   </span>
                   <input
                     className="ds-range"
                     type="range"
-                    min={minTankRpm}
-                    max={maxTankRpm}
-                    step={5}
-                    value={tankRpmValue}
-                    aria-valuetext={`${tankRpmValue} rpm`}
-                    style={rangeFill(tankRpmValue, minTankRpm, maxTankRpm)}
-                    onChange={(e) => setSpec({ tankRpm: Number(e.target.value) })}
+                    disabled={fixedGear}
+                    min={minRpm}
+                    max={maxRpm}
+                    step={1}
+                    value={spec.driveRpm}
+                    aria-valuetext={`${spec.driveRpm} rpm`}
+                    style={rangeFill(spec.driveRpm, minRpm, maxRpm)}
+                    onChange={(e) => setSpec({ driveRpm: Number(e.target.value) })}
                   />
                 </label>
-              )}
+                {isButterfly && (
+                  <label className="ds-field">
+                    <span className="cap">
+                      Traction RPM <span className="val">{tankRpmValue}</span>
+                    </span>
+                    <input
+                      className="ds-range"
+                      type="range"
+                      min={minTankRpm}
+                      max={maxTankRpm}
+                      step={5}
+                      value={tankRpmValue}
+                      aria-valuetext={`${tankRpmValue} rpm`}
+                      style={rangeFill(tankRpmValue, minTankRpm, maxTankRpm)}
+                      onChange={(e) => setSpec({ tankRpm: Number(e.target.value) })}
+                    />
+                  </label>
+                )}
+              </div>
             </div>
-
-            {/* THE CHROME ABOVE IS EVERY GAME'S, SO IT SITS OUTSIDE THIS TERNARY. A filled
-                `GameModule.Builder` slot replaces only the per-game mechanism blocks below;
-                it used to replace the whole section, and BIOBUZZ lost the identity fields,
-                the drivetrain picker, the RPM sliders and the chassis colour row with it. */}
-            {Builder ? (
-              <Builder
-                spec={spec}
-                onChange={setSpec}
-                game={settings.game}
-                alliance={settings.alliance}
-                startIndex={settings.startIndex}
-                startPose={settings.startPose}
-              />
-            ) : (
-              <>
-                {/* ---- SCORING ---- */}
-                <h3 className="ds-subh">Scoring</h3>
-                {isDecode ? (
-                  <>
-                    <div className="ds-fields">
-                      <label className="ds-field">
-                        <span className="cap">
-                          Flywheel inertia <span className="val">{spec.flywheelInertia.toFixed(2)}</span>
-                        </span>
-                        <input
-                          className="ds-range"
-                          type="range"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={spec.flywheelInertia}
-                          style={rangeFill(spec.flywheelInertia, 0, 1)}
-                          // a bigger flywheel weighs more: setSpec raises the mass floor
-                          // and pulls mass up with it so the loadout stays legal
-                          onChange={(e) => setSpec({ flywheelInertia: Number(e.target.value) })}
-                        />
-                      </label>
-                    </div>
-                    {/* its OWN row, not a column of `.ds-fields`: as the one non-`.ds-field`
+          )}
+          {(page === 'Frame' || page === 'Mechanisms') && (
+            <div className="ds-panel-body stack">
+              {page === 'Frame' && <FramePlan spec={spec} fit={fit} update={setSpec} />}
+              {Builder ? (
+                <Builder
+                  section={page}
+                  spec={spec}
+                  onChange={setSpec}
+                  game={settings.game}
+                  alliance={settings.alliance}
+                  startIndex={settings.startIndex}
+                  startPose={settings.startPose}
+                />
+              ) : (
+                <>
+                  {page === 'Mechanisms' && (
+                    <>
+                      <h3 className="ds-subh">Scoring</h3>
+                      {isDecode ? (
+                        <>
+                          <div className="ds-fields">
+                            <label className="ds-field">
+                              <span className="cap">
+                                Flywheel inertia <span className="val">{spec.flywheelInertia.toFixed(2)}</span>
+                              </span>
+                              <input
+                                className="ds-range"
+                                type="range"
+                                min={0}
+                                max={1}
+                                step={0.05}
+                                value={spec.flywheelInertia}
+                                style={rangeFill(spec.flywheelInertia, 0, 1)}
+                                // a bigger flywheel weighs more: setSpec raises the mass floor
+                                // and pulls mass up with it so the loadout stays legal
+                                onChange={(e) => setSpec({ flywheelInertia: Number(e.target.value) })}
+                              />
+                            </label>
+                          </div>
+                          <p className="ds-hint">
+                            A heavier flywheel takes longer to spin up but loses less speed between long shots. The
+                            sorter lets you choose the next artifact color.
+                          </p>
+                          {/* its OWN row, not a column of `.ds-fields`: as the one non-`.ds-field`
                         child of that row it was stretched to the slider's height with its
                         label pinned to the top edge, landing on the slider's caption line. */}
-                    <ToggleRow
-                      label="Colour sorter"
-                      value={spec.canSort}
-                      onPick={(canSort) => setSpec({ canSort })}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <div className="ds-opts card4">
-                      {CHAIN_SCORE_MODES.map((m) => (
-                        <button
-                          key={m}
-                          aria-pressed={(spec.scoreMode ?? CHAIN_DEFAULT_SCORE_MODE) === m}
-                          className={`ds-opt ${(spec.scoreMode ?? CHAIN_DEFAULT_SCORE_MODE) === m ? 'on' : ''}`}
-                          onClick={() => setSpec({ scoreMode: m })}
-                        >
-                          <span className="ot">{CHAIN_MODE_LABELS[m]}</span>
-                          <span className="od">{CHAIN_MODE_BLURBS[m]}</span>
-                        </button>
-                      ))}
-                    </div>
-                    {/* The mount means two different things, so it is TWO different pickers.
+                          <ToggleRow
+                            label="Colour sorter"
+                            value={spec.canSort}
+                            onPick={(canSort) => setSpec({ canSort })}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <div className="ds-opts card4">
+                            {CHAIN_SCORE_MODES.map((m) => (
+                              <button
+                                key={m}
+                                aria-pressed={(spec.scoreMode ?? CHAIN_DEFAULT_SCORE_MODE) === m}
+                                className={`ds-opt ${(spec.scoreMode ?? CHAIN_DEFAULT_SCORE_MODE) === m ? 'on' : ''}`}
+                                onClick={() => setSpec({ scoreMode: m })}
+                              >
+                                <PartSketch part={m} />
+                                <span className="ot">{CHAIN_MODE_LABELS[m]}</span>
+                                <span className="od">{CHAIN_MODE_BLURBS[m]}</span>
+                              </button>
+                            ))}
+                          </div>
+                          {/* The mount means two different things, so it is TWO different pickers.
                         TURRETLESS: which chassis EDGE the launcher fires over — four sides, and a
                         corner is not buildable because the launch line spans a side.
                         TURRETED: where the turret is BOLTED. It aims itself, so this is a position,
                         not a facing — and it is where the Particle is actually born. Nine positions
                         laid out as a 3x3 map of the chassis (front row on top), so the picker reads
                         as a top-down diagram rather than a list of words. */}
-                    {isTurreted(spec.scoreMode ?? CHAIN_DEFAULT_SCORE_MODE) ? (
-                      <div className="ds-opts three">
-                        {CHAIN_TURRET_POSITIONS.map((m) => (
-                          <button
-                            key={m}
-                            aria-pressed={shooterMountOf(spec) === m}
-                            className={`ds-opt mini ${shooterMountOf(spec) === m ? 'on' : ''}`}
-                            onClick={() => setSpec({ shooterMount: m })}
-                          >
-                            <span className="ot">{CHAIN_SHOOTER_MOUNT_LABELS[m]}</span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="ds-opts four">
-                        {CHAIN_SHOOTER_MOUNTS.map((m) => (
-                          <button
-                            key={m}
-                            aria-pressed={shooterMountOf(spec) === m}
-                            className={`ds-opt mini ${shooterMountOf(spec) === m ? 'on' : ''}`}
-                            onClick={() => setSpec({ shooterMount: m })}
-                          >
-                            <span className="ot">{CHAIN_SHOOTER_MOUNT_LABELS[m]}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
+                          {isTurreted(spec.scoreMode ?? CHAIN_DEFAULT_SCORE_MODE) ? (
+                            <div className="ds-opts three">
+                              {CHAIN_TURRET_POSITIONS.map((m) => (
+                                <button
+                                  key={m}
+                                  aria-pressed={shooterMountOf(spec) === m}
+                                  className={`ds-opt mini ${shooterMountOf(spec) === m ? 'on' : ''}`}
+                                  onClick={() => setSpec({ shooterMount: m })}
+                                >
+                                  <span className="ot">{CHAIN_SHOOTER_MOUNT_LABELS[m]}</span>
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="ds-opts four">
+                              {CHAIN_SHOOTER_MOUNTS.map((m) => (
+                                <button
+                                  key={m}
+                                  aria-pressed={shooterMountOf(spec) === m}
+                                  className={`ds-opt mini ${shooterMountOf(spec) === m ? 'on' : ''}`}
+                                  onClick={() => setSpec({ shooterMount: m })}
+                                >
+                                  <span className="ot">{CHAIN_SHOOTER_MOUNT_LABELS[m]}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
 
-                {/* ---- INTAKE ---- */}
-                <h3 className="ds-subh">Intake</h3>
-                {isDecode ? (
-                  // label-only, so CHIP height like the drivetrain row above it — a 62px slab
-                  // directly under 36px chips read as a different kind of control
-                  <div className="ds-opts five">
-                    {(Object.keys(INTAKE_LABELS) as IntakeStyle[]).map((i) => (
-                      <button
-                        key={i}
-                        aria-pressed={spec.intake === i}
-                        className={`ds-opt mini ${spec.intake === i ? 'on' : ''}`}
-                        onClick={() => selectIntake(i)}
-                      >
-                        <span className="ot">{INTAKE_LABELS[i]}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <>
-                    {/* CR has ONE intake design, so this is a statement, not a picker.
+                      {/* ---- INTAKE ---- */}
+                      <h3 className="ds-subh">Intake</h3>
+                      {isDecode ? (
+                        <div className="ds-opts card4">
+                          {(Object.keys(INTAKE_LABELS) as IntakeStyle[]).map((i) => (
+                            <button
+                              key={i}
+                              aria-pressed={spec.intake === i}
+                              className={`ds-opt ${spec.intake === i ? 'on' : ''}`}
+                              onClick={() => selectIntake(i)}
+                            >
+                              <PartSketch part={i} />
+                              <span className="ot">{INTAKE_LABELS[i]}</span>
+                              <span className="od">
+                                {i === 'triangle'
+                                  ? 'Long reach, collects pairs. Slower peak firing rate.'
+                                  : i === 'vector'
+                                    ? 'Full-width roller. Edge pickups take longer.'
+                                    : 'Funnel guides groups into the center.'}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <>
+                          {/* CR has ONE intake design, so this is a statement, not a picker.
                         `.static` keeps the card look and drops the pointer affordances —
                         NOT `disabled`, which would grey it out and say "unavailable" about
                         the only intake the robot has. */}
-                    <div className="ds-opts fill">
-                      <div className="ds-opt on static">
-                        <span className="ot">{CHAIN_INTAKE_LABELS.sweeper}</span>
-                      </div>
-                    </div>
-                    <div className="ds-opts four">
-                      {CHAIN_INTAKE_MOUNTS.map((m) => (
-                        <button
-                          key={m}
-                          aria-pressed={intakeMountOf(spec) === m}
-                          className={`ds-opt mini ${intakeMountOf(spec) === m ? 'on' : ''}`}
-                          onClick={() => setSpec({ intakeMount: m })}
-                        >
-                          <span className="ot">{CHAIN_INTAKE_MOUNT_LABELS[m]}</span>
-                          {CHAIN_INTAKE_MOUNT_BLURBS[m] ? (
-                            <span className="od">{CHAIN_INTAKE_MOUNT_BLURBS[m]}</span>
-                          ) : null}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
+                          <div className="ds-opts fill">
+                            <div className="ds-opt on static">
+                              <span className="ot">{CHAIN_INTAKE_LABELS.sweeper}</span>
+                            </div>
+                          </div>
+                          <div className="ds-opts four">
+                            {CHAIN_INTAKE_MOUNTS.map((m) => (
+                              <button
+                                key={m}
+                                aria-pressed={intakeMountOf(spec) === m}
+                                className={`ds-opt mini ${intakeMountOf(spec) === m ? 'on' : ''}`}
+                                onClick={() => setSpec({ intakeMount: m })}
+                              >
+                                <span className="ot">{CHAIN_INTAKE_MOUNT_LABELS[m]}</span>
+                                {CHAIN_INTAKE_MOUNT_BLURBS[m] ? (
+                                  <span className="od">{CHAIN_INTAKE_MOUNT_BLURBS[m]}</span>
+                                ) : null}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
 
-                {/* ---- CATALYST (CR only) ---- */}
-                {!isDecode && (
-                  <>
-                    <h3 className="ds-subh">Catalyst</h3>
-                    <div className="ds-opts card4">
-                      {CHAIN_CATALYST_TYPES.map((t) => (
-                        <button
-                          key={t}
-                          aria-pressed={(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === t}
-                          className={`ds-opt ${(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === t ? 'on' : ''}`}
-                          onClick={() => setSpec({ catalystType: t })}
-                        >
-                          <span className="ot">{CHAIN_CATALYST_LABELS[t]}</span>
-                          <span className="od">{CHAIN_CATALYST_BLURBS[t]}</span>
-                        </button>
-                      ))}
-                    </div>
-                    {/* SWING is a property of the MECHANISM, not a place to put it. It used to be
+                      {/* ---- CATALYST (CR only) ---- */}
+                      {!isDecode && (
+                        <>
+                          <h3 className="ds-subh">Catalyst</h3>
+                          <div className="ds-opts card4">
+                            {CHAIN_CATALYST_TYPES.map((t) => (
+                              <button
+                                key={t}
+                                aria-pressed={(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === t}
+                                className={`ds-opt ${(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === t ? 'on' : ''}`}
+                                onClick={() => setSpec({ catalystType: t })}
+                              >
+                                <span className="ot">{CHAIN_CATALYST_LABELS[t]}</span>
+                                <span className="od">{CHAIN_CATALYST_BLURBS[t]}</span>
+                              </button>
+                            ))}
+                          </div>
+                          {/* SWING is a property of the MECHANISM, not a place to put it. It used to be
                         the centre cell of this grid, which made "a swing" and "on the right"
                         mutually exclusive picks — so a fore-aft swing arm bolted to the right
                         rail, an ordinary build, could not be expressed at all. The DIRECTION
                         matters as much as the fact of it: which positions a pivot can use follows
                         from which way it turns, so the grid below re-gates on this. */}
-                    {/* ARM ONLY. A turret claw already aims through a full circle and a rail
+                          {/* ARM ONLY. A turret claw already aims through a full circle and a rail
                         already traverses, so a pivot adds nothing to either — it is the fixed
                         arm, the one mechanism that has to be pointed at its work, for which
                         swinging is a real build decision. `coerceSpec` drops a swing on anything
                         else, so this is a gate on an offer, not on a capability the sim keeps. */}
-                    {(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === 'arm' && (
-                      <div className="ds-opts three">
-                        {([null, 'fb', 'lr'] as const).map((axis) => (
-                          <button
-                            key={axis ?? 'fixed'}
-                            aria-pressed={catalystSwingOf(spec) === axis}
-                            className={`ds-opt mini ${catalystSwingOf(spec) === axis ? 'on' : ''}`}
-                            onClick={() => {
-                              // moving to a pivot from a mount it cannot use takes the nearest one
-                              // that works on THIS axis, rather than refusing the click
-                              const m = catalystMountOf(spec);
-                              setSpec({
-                                catalystSwing: axis ?? undefined,
-                                catalystMount: axis ? swingHomeFor(m, axis) : m === 'center' ? 'front' : m,
-                              });
-                            }}
-                            // Fixed needs no tooltip — the label is the whole story. The two
-                            // swings each keep the one fact the arrow glyph cannot show.
-                            title={
-                              axis === null
-                                ? undefined
-                                : axis === 'fb'
-                                  ? 'Reaches from either end'
-                                  : 'Reaches from either flank'
-                            }
-                          >
-                            <span className="ot">{axis === null ? 'Fixed' : axis === 'fb' ? 'Swing ↕' : 'Swing ↔'}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {/* Same 3x3 chassis map as the turret picker: where the mechanism is BOLTED. */}
-                    {(() => {
-                      // A cell is unavailable for three physical reasons, and the picker says
-                      // WHICH — coerceSpec would quietly relocate the mount otherwise, and a
-                      // button that moves your choice somewhere else without explaining is
-                      // worse than one that refuses.
-                      const railed = (spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === 'rail';
-                      const swung = catalystSwingOf(spec);
-                      const blockOf = (m: (typeof CHAIN_CATALYST_MOUNTS)[number]): string | undefined => {
-                        if (railed && !isEdgePos(m))
-                          return 'A rail needs a whole chassis side to run along. Corners and the centre have no span for a track';
-                        if (
-                          mountsClash(
-                            { pos: m, spansEdge: railed, swing: swung },
-                            { pos: shooterMountOf(spec), spansEdge: !isTurreted(spec.scoreMode) },
-                          )
-                        )
-                          return 'The shooter is mounted here';
-                        // a pivot needs BOTH of its working ends reachable, which depends on the
-                        // axis: a fore-aft arm wants a front and a back, a lateral one wants two
-                        // flanks. And with no pivot at all, the middle reaches nothing.
-                        if (swung && !isSwingMount(m, swung))
-                          return swung === 'lr'
-                            ? 'A left-right swing pivots between the flanks. Bolt it to the centre line or an end'
-                            : 'A front-back swing pivots between the ends. Bolt it to the centre line or a flank';
-                        if (!swung && m === 'center')
-                          return 'Nothing reaches from the middle of a chassis. Turn on the swing arm to work from here';
-                        // an ENABLED cell gets none: its label already names the mount, and the
-                        // swing picker above names the swing
-                        return undefined;
-                      };
-                      // THE REASONS ALSO PRINT UNDER THE MAP: a disabled cell's `title` never
-                      // reaches a keyboard (it cannot take focus) or a phone (no hover).
-                      const refused = new Map<string, string[]>();
-                      for (const m of CHAIN_CATALYST_MOUNTS) {
-                        const why = blockOf(m);
-                        if (why) refused.set(why, [...(refused.get(why) ?? []), CHAIN_CATALYST_MOUNT_LABELS[m]]);
-                      }
-                      return (
-                        <>
-                          <div className="ds-opts three">
-                            {CHAIN_CATALYST_MOUNTS.map((m) => {
-                              const why = blockOf(m);
-                              return (
+                          {(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === 'arm' && (
+                            <div className="ds-opts three">
+                              {([null, 'fb', 'lr'] as const).map((axis) => (
                                 <button
-                                  key={m}
-                                  aria-pressed={catalystMountOf(spec) === m}
-                                  className={`ds-opt mini ${catalystMountOf(spec) === m ? 'on' : ''}${why ? ' off' : ''}`}
-                                  disabled={why !== undefined}
-                                  onClick={() => setSpec({ catalystMount: m })}
-                                  title={why}
+                                  key={axis ?? 'fixed'}
+                                  aria-pressed={catalystSwingOf(spec) === axis}
+                                  className={`ds-opt mini ${catalystSwingOf(spec) === axis ? 'on' : ''}`}
+                                  onClick={() => {
+                                    // moving to a pivot from a mount it cannot use takes the nearest one
+                                    // that works on THIS axis, rather than refusing the click
+                                    const m = catalystMountOf(spec);
+                                    setSpec({
+                                      catalystSwing: axis ?? undefined,
+                                      catalystMount: axis ? swingHomeFor(m, axis) : m === 'center' ? 'front' : m,
+                                    });
+                                  }}
+                                  // Fixed needs no tooltip — the label is the whole story. The two
+                                  // swings each keep the one fact the arrow glyph cannot show.
+                                  title={
+                                    axis === null
+                                      ? undefined
+                                      : axis === 'fb'
+                                        ? 'Reaches from either end'
+                                        : 'Reaches from either flank'
+                                  }
                                 >
-                                  <span className="ot">{CHAIN_CATALYST_MOUNT_LABELS[m]}</span>
+                                  <span className="ot">
+                                    {axis === null ? 'Fixed' : axis === 'fb' ? 'Swing ↕' : 'Swing ↔'}
+                                  </span>
                                 </button>
-                              );
-                            })}
-                          </div>
-                          {[...refused].map(([why, where]) => (
-                            <p className="ds-hint" key={why}>
-                              {where.join(', ')}: {why}
-                            </p>
-                          ))}
-                        </>
-                      );
-                    })()}
-                    {(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === 'launcher' && (
-                      <div className="ds-fields">
-                        <label className="ds-field">
-                          <span className="cap">
-                            Catapult range <span className="val">{chainCatapultRange(spec)}"</span>
-                          </span>
-                          <input
-                            className="ds-range"
-                            type="range"
-                            min={CHAIN_CATAPULT_RANGE_MIN}
-                            max={CHAIN_CATAPULT_RANGE_MAX}
-                            step={5}
-                            value={chainCatapultRange(spec)}
-                            aria-valuetext={`${chainCatapultRange(spec)} inches`}
-                            style={rangeFill(chainCatapultRange(spec), CHAIN_CATAPULT_RANGE_MIN, CHAIN_CATAPULT_RANGE_MAX)}
-                            onChange={(e) => setSpec({ catapultRange: Number(e.target.value) })}
-                          />
-                        </label>
-                        {/* WHICH WAY IT THROWS. The catapult is bolted, not turreted — it fires
+                              ))}
+                            </div>
+                          )}
+                          {/* Same 3x3 chassis map as the turret picker: where the mechanism is BOLTED. */}
+                          {(() => {
+                            // A cell is unavailable for three physical reasons, and the picker says
+                            // WHICH — coerceSpec would quietly relocate the mount otherwise, and a
+                            // button that moves your choice somewhere else without explaining is
+                            // worse than one that refuses.
+                            const railed = (spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === 'rail';
+                            const swung = catalystSwingOf(spec);
+                            const blockOf = (m: (typeof CHAIN_CATALYST_MOUNTS)[number]): string | undefined => {
+                              if (railed && !isEdgePos(m))
+                                return 'A rail needs a whole chassis side to run along. Corners and the centre have no span for a track';
+                              if (
+                                mountsClash(
+                                  { pos: m, spansEdge: railed, swing: swung },
+                                  { pos: shooterMountOf(spec), spansEdge: !isTurreted(spec.scoreMode) },
+                                )
+                              )
+                                return 'The shooter is mounted here';
+                              // a pivot needs BOTH of its working ends reachable, which depends on the
+                              // axis: a fore-aft arm wants a front and a back, a lateral one wants two
+                              // flanks. And with no pivot at all, the middle reaches nothing.
+                              if (swung && !isSwingMount(m, swung))
+                                return swung === 'lr'
+                                  ? 'A left-right swing pivots between the flanks. Bolt it to the centre line or an end'
+                                  : 'A front-back swing pivots between the ends. Bolt it to the centre line or a flank';
+                              if (!swung && m === 'center')
+                                return 'Nothing reaches from the middle of a chassis. Turn on the swing arm to work from here';
+                              // an ENABLED cell gets none: its label already names the mount, and the
+                              // swing picker above names the swing
+                              return undefined;
+                            };
+                            // THE REASONS ALSO PRINT UNDER THE MAP: a disabled cell's `title` never
+                            // reaches a keyboard (it cannot take focus) or a phone (no hover).
+                            const refused = new Map<string, string[]>();
+                            for (const m of CHAIN_CATALYST_MOUNTS) {
+                              const why = blockOf(m);
+                              if (why) refused.set(why, [...(refused.get(why) ?? []), CHAIN_CATALYST_MOUNT_LABELS[m]]);
+                            }
+                            return (
+                              <>
+                                <div className="ds-opts three">
+                                  {CHAIN_CATALYST_MOUNTS.map((m) => {
+                                    const why = blockOf(m);
+                                    return (
+                                      <button
+                                        key={m}
+                                        aria-pressed={catalystMountOf(spec) === m}
+                                        className={`ds-opt mini ${catalystMountOf(spec) === m ? 'on' : ''}${why ? ' off' : ''}`}
+                                        disabled={why !== undefined}
+                                        onClick={() => setSpec({ catalystMount: m })}
+                                        title={why}
+                                      >
+                                        <span className="ot">{CHAIN_CATALYST_MOUNT_LABELS[m]}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                {[...refused].map(([why, where]) => (
+                                  <p className="ds-hint" key={why}>
+                                    {where.join(', ')}: {why}
+                                  </p>
+                                ))}
+                              </>
+                            );
+                          })()}
+                          {(spec.catalystType ?? CHAIN_DEFAULT_CATALYST) === 'launcher' && (
+                            <div className="ds-fields">
+                              <label className="ds-field">
+                                <span className="cap">
+                                  Catapult range <span className="val">{chainCatapultRange(spec)}"</span>
+                                </span>
+                                <input
+                                  className="ds-range"
+                                  type="range"
+                                  min={CHAIN_CATAPULT_RANGE_MIN}
+                                  max={CHAIN_CATAPULT_RANGE_MAX}
+                                  step={5}
+                                  value={chainCatapultRange(spec)}
+                                  aria-valuetext={`${chainCatapultRange(spec)} inches`}
+                                  style={rangeFill(
+                                    chainCatapultRange(spec),
+                                    CHAIN_CATAPULT_RANGE_MIN,
+                                    CHAIN_CATAPULT_RANGE_MAX,
+                                  )}
+                                  onChange={(e) => setSpec({ catapultRange: Number(e.target.value) })}
+                                />
+                              </label>
+                              {/* WHICH WAY IT THROWS. The catapult is bolted, not turreted — it fires
                             along the chassis plus this offset — so the direction is a build
                             decision, and picking it off a slider means doing trigonometry to
                             answer "out of the back". Eight compass points on the same 3x3 map as
                             every other mount picker; the slider under it stays for the angles
                             between them. */}
-                        <div className="ds-opts three wide">
-                          {CATAPULT_DIRS.map((d) => (
-                            <button
-                              key={d.label}
-                              aria-pressed={(spec.catapultYaw ?? 0) === d.yaw}
-                              className={`ds-opt mini ${(spec.catapultYaw ?? 0) === d.yaw ? 'on' : ''}${d.yaw === null ? ' off' : ''}`}
-                              disabled={d.yaw === null}
-                              onClick={() => d.yaw !== null && setSpec({ catapultYaw: d.yaw })}
-                              // the DEGREES are the only thing the label doesn't already say,
-                              // and the sign convention is not guessable (see CATAPULT_DIRS).
-                              // The dead centre cell is `disabled`, which says enough.
-                              title={d.yaw === null ? undefined : `${d.yaw}°`}
-                            >
-                              <span className="ot">{d.label}</span>
-                            </button>
-                          ))}
-                        </div>
+                              <div className="ds-opts three wide">
+                                {CATAPULT_DIRS.map((d) => (
+                                  <button
+                                    key={d.label}
+                                    aria-pressed={(spec.catapultYaw ?? 0) === d.yaw}
+                                    className={`ds-opt mini ${(spec.catapultYaw ?? 0) === d.yaw ? 'on' : ''}${d.yaw === null ? ' off' : ''}`}
+                                    disabled={d.yaw === null}
+                                    onClick={() => d.yaw !== null && setSpec({ catapultYaw: d.yaw })}
+                                    // the DEGREES are the only thing the label doesn't already say,
+                                    // and the sign convention is not guessable (see CATAPULT_DIRS).
+                                    // The dead centre cell is `disabled`, which says enough.
+                                    title={d.yaw === null ? undefined : `${d.yaw}°`}
+                                  >
+                                    <span className="ot">{d.label}</span>
+                                  </button>
+                                ))}
+                              </div>
+                              <label className="ds-field">
+                                <span className="cap">
+                                  Catapult yaw <span className="val">{spec.catapultYaw ?? 0}°</span>
+                                </span>
+                                <input
+                                  className="ds-range"
+                                  type="range"
+                                  min={-180}
+                                  max={180}
+                                  step={CHAIN_CATAPULT_YAW_STEP}
+                                  value={spec.catapultYaw ?? 0}
+                                  aria-valuetext={`${spec.catapultYaw ?? 0} degrees`}
+                                  style={rangeFill(spec.catapultYaw ?? 0, -180, 180)}
+                                  onChange={(e) => setSpec({ catapultYaw: Number(e.target.value) })}
+                                />
+                              </label>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </>
+                  )}
+                  {page === 'Frame' && (
+                    <>
+                      <h3 className="ds-subh">Fine adjustments</h3>
+                      <div className="ds-fields">
                         <label className="ds-field">
                           <span className="cap">
-                            Catapult yaw <span className="val">{spec.catapultYaw ?? 0}°</span>
+                            Length <span className="val">{spec.length}"</span>
                           </span>
                           <input
                             className="ds-range"
                             type="range"
-                            min={-180}
-                            max={180}
-                            step={CHAIN_CATAPULT_YAW_STEP}
-                            value={spec.catapultYaw ?? 0}
-                            aria-valuetext={`${spec.catapultYaw ?? 0} degrees`}
-                            style={rangeFill(spec.catapultYaw ?? 0, -180, 180)}
-                            onChange={(e) => setSpec({ catapultYaw: Number(e.target.value) })}
+                            min={minLength}
+                            max={maxLength}
+                            step={0.5}
+                            value={spec.length}
+                            aria-valuetext={`${spec.length} inches`}
+                            style={rangeFill(spec.length, minLength, maxLength)}
+                            onChange={(e) => setSpec({ length: Number(e.target.value) })}
                           />
                         </label>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {/* ---- FRAME: clamped by every block above, so it comes last ---- */}
-                <h3 className="ds-subh">Frame</h3>
-                <div className="ds-fields">
-                  <label className="ds-field">
-                    <span className="cap">
-                      Length <span className="val">{spec.length}"</span>
-                    </span>
-                    <input
-                      className="ds-range"
-                      type="range"
-                      min={minLength}
-                      max={maxLength}
-                      step={0.5}
-                      value={spec.length}
-                      aria-valuetext={`${spec.length} inches`}
-                      style={rangeFill(spec.length, minLength, maxLength)}
-                      onChange={(e) => setSpec({ length: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="ds-field">
-                    <span className="cap">
-                      Width <span className="val">{spec.width}"</span>
-                    </span>
-                    <input
-                      className="ds-range"
-                      type="range"
-                      min={minWidth}
-                      max={maxWidth}
-                      step={0.5}
-                      value={spec.width}
-                      aria-valuetext={`${spec.width} inches`}
-                      style={rangeFill(spec.width, minWidth, maxWidth)}
-                      onChange={(e) => setSpec({ width: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="ds-field">
-                    <span className="cap">
-                      Mass <span className="val">{spec.massLb} lb</span>
-                    </span>
-                    <input
-                      className="ds-range"
-                      type="range"
-                      min={minMass}
-                      max={maxMass}
-                      step={1}
-                      value={spec.massLb}
-                      aria-valuetext={`${spec.massLb} pounds`}
-                      style={rangeFill(spec.massLb, minMass, maxMass)}
-                      onChange={(e) => setSpec({ massLb: Number(e.target.value) })}
-                    />
-                  </label>
-                  {!isDecode && (
-                    <label className="ds-field">
-                      <span className="cap">
-                        Ground clearance{' '}
-                        <span className="val">{(spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT).toFixed(1)}"</span>
-                      </span>
-                      <input
-                        className="ds-range"
-                        type="range"
-                        min={CHAIN_CLEARANCE_MIN}
-                        max={CHAIN_CLEARANCE_MAX}
-                        step={0.1}
-                        value={spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT}
-                        aria-valuetext={`${(spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT).toFixed(1)} inches`}
-                        style={rangeFill(
-                          spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT,
-                          CHAIN_CLEARANCE_MIN,
-                          CHAIN_CLEARANCE_MAX,
+                        <label className="ds-field">
+                          <span className="cap">
+                            Width <span className="val">{spec.width}"</span>
+                          </span>
+                          <input
+                            className="ds-range"
+                            type="range"
+                            min={minWidth}
+                            max={maxWidth}
+                            step={0.5}
+                            value={spec.width}
+                            aria-valuetext={`${spec.width} inches`}
+                            style={rangeFill(spec.width, minWidth, maxWidth)}
+                            onChange={(e) => setSpec({ width: Number(e.target.value) })}
+                          />
+                        </label>
+                        <label className="ds-field">
+                          <span className="cap">
+                            Mass <span className="val">{spec.massLb} lb</span>
+                          </span>
+                          <input
+                            className="ds-range"
+                            type="range"
+                            min={minMass}
+                            max={maxMass}
+                            step={1}
+                            value={spec.massLb}
+                            aria-valuetext={`${spec.massLb} pounds`}
+                            style={rangeFill(spec.massLb, minMass, maxMass)}
+                            onChange={(e) => setSpec({ massLb: Number(e.target.value) })}
+                          />
+                        </label>
+                        {!isDecode && (
+                          <label className="ds-field">
+                            <span className="cap">
+                              Ground clearance{' '}
+                              <span className="val">
+                                {(spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT).toFixed(1)}"
+                              </span>
+                            </span>
+                            <input
+                              className="ds-range"
+                              type="range"
+                              min={CHAIN_CLEARANCE_MIN}
+                              max={CHAIN_CLEARANCE_MAX}
+                              step={0.1}
+                              value={spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT}
+                              aria-valuetext={`${(spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT).toFixed(1)} inches`}
+                              style={rangeFill(
+                                spec.groundClearance ?? CHAIN_CLEARANCE_DEFAULT,
+                                CHAIN_CLEARANCE_MIN,
+                                CHAIN_CLEARANCE_MAX,
+                              )}
+                              onChange={(e) => setSpec({ groundClearance: Number(e.target.value) })}
+                            />
+                          </label>
                         )}
-                        onChange={(e) => setSpec({ groundClearance: Number(e.target.value) })}
-                      />
-                    </label>
-                  )}
-                  {/* BALL STORAGE sits with the FRAME, under the dimensions, because that is what
+                        {/* BALL STORAGE sits with the FRAME, under the dimensions, because that is what
                       sets it: the cap is footprint x archetype x intake mount (chainStorageMax),
                       so it re-clamps as you drag Length/Width right above it. Full-width on its
                       own row deliberately — a fifth 140px column would orphan-wrap, and the
                       "12 / 24 particles" value needs the room. */}
-                  {!isDecode && (() => {
-                    const storeMax = chainStorageMax(spec);
-                    const store = Math.min(spec.ballStorage ?? CHAIN_STORAGE_DEFAULT, storeMax);
-                    return (
-                      <label className="ds-field wide">
-                        <span className="cap">
-                          Ball storage <span className="val">{store} / {storeMax} particles</span>
-                        </span>
-                        <input
-                          className="ds-range"
-                          type="range"
-                          min={CHAIN_STORAGE_MIN}
-                          max={storeMax}
-                          step={1}
-                          value={store}
-                          aria-valuetext={`${store} of ${storeMax} particles`}
-                          style={rangeFill(store, CHAIN_STORAGE_MIN, storeMax)}
-                          onChange={(e) => setSpec({ ballStorage: Number(e.target.value) })}
-                        />
-                      </label>
-                    );
-                  })()}
-                </div>
-              </>
-            )}
-          </div>
-        </section>
-
-        {/* ---------- LOOK ----------
-            ITS OWN PANEL, IN EVERY SEASON. The four rows used to render as `.ds-field wide`
-            children of the Frame row, so "what colour is it" was laid out as though it were a
-            chassis dimension — and BIOBUZZ put them somewhere else again, because its module
-            `Builder` owns the frame and the host appended them after it. One place now. */}
-        <section className="ds-panel">
-          <div className="ds-panel-h">
-            <h2 className="ds-panel-title">Look</h2>
-          </div>
-          <div className="ds-panel-body stack">
-            <div className="ds-fields">
-              <CosmeticsRows spec={spec} onPick={setSpec} />
+                        {!isDecode &&
+                          (() => {
+                            const storeMax = chainStorageMax(spec);
+                            const store = Math.min(spec.ballStorage ?? CHAIN_STORAGE_DEFAULT, storeMax);
+                            return (
+                              <label className="ds-field wide">
+                                <span className="cap">
+                                  Ball storage{' '}
+                                  <span className="val">
+                                    {store} / {storeMax} particles
+                                  </span>
+                                </span>
+                                <input
+                                  className="ds-range"
+                                  type="range"
+                                  min={CHAIN_STORAGE_MIN}
+                                  max={storeMax}
+                                  step={1}
+                                  value={store}
+                                  aria-valuetext={`${store} of ${storeMax} particles`}
+                                  style={rangeFill(store, CHAIN_STORAGE_MIN, storeMax)}
+                                  onChange={(e) => setSpec({ ballStorage: Number(e.target.value) })}
+                                />
+                              </label>
+                            );
+                          })()}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
             </div>
-          </div>
-        </section>
+          )}
+          {page === 'Finish' && (
+            <div className="ds-panel-body stack">
+              <div className="ds-fields">
+                <label className="ds-field">
+                  <span className="cap">Robot name</span>
+                  <input
+                    className="ds-input"
+                    type="text"
+                    maxLength={24}
+                    value={spec.name}
+                    onChange={(e) => setSpec({ name: e.target.value })}
+                  />
+                </label>
+                <label className="ds-field">
+                  <span className="cap">Team name</span>
+                  <input
+                    className="ds-input"
+                    type="text"
+                    maxLength={48}
+                    value={spec.teamName}
+                    onChange={(e) => setSpec({ teamName: e.target.value })}
+                  />
+                </label>
+                <label className="ds-field narrow">
+                  <span className="cap">Team #</span>
+                  <input
+                    className="ds-input"
+                    type="number"
+                    min={0}
+                    max={99999}
+                    value={spec.teamNumber || ''}
+                    onChange={(e) => setSpec({ teamNumber: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+                  />
+                </label>
+              </div>
 
-        {/* ---------- DRIVING ----------
-            Drive style, tank sticks, the assists and park were four `.ds-sec`s of one or two
-            controls each, at the bottom of the longest page in the app. They are one panel:
-            every one of them is a fact about how the robot answers the sticks, and all four
-            ride `spec.assists` / `GameSettings`, so they save with the build. */}
-        <section className="ds-panel">
-          <div className="ds-panel-h">
-            <h2 className="ds-panel-title">Driving</h2>
-          </div>
-          <div className="ds-panel-body stack">
-            <OptRow<boolean>
-              label="Drive style"
-              value={settings.assists.fieldCentric}
-              cols="two"
-              // neither side carries a sub-line any more, so these are chip-height tiles —
-              // `ToggleRow`'s rule, for the same reason: two 62px slabs for one pick is a lot
-              // of screen for nothing to sit in.
-              mini
-              onPick={(fieldCentric) => setAssist({ fieldCentric })}
-              options={[
-                { v: false, t: 'Robot-centric' },
-                { v: true, t: 'Field-centric' },
-              ]}
-            />
-            {spec.drivetrain === 'tank' && (
-              <OptRow<GameSettings['tankControlMode']>
-                label="Tank sticks"
-                value={settings.tankControlMode}
+              <div className="ds-fields">
+                <CosmeticsRows spec={spec} onPick={setSpec} />
+              </div>
+            </div>
+          )}
+          {page === 'Assists' && (
+            <div className="ds-panel-body stack">
+              <OptRow<boolean>
+                label="Drive style"
+                value={settings.assists.fieldCentric}
                 cols="two"
+                // neither side carries a sub-line any more, so these are chip-height tiles —
+                // `ToggleRow`'s rule, for the same reason: two 62px slabs for one pick is a lot
+                // of screen for nothing to sit in.
                 mini
-                onPick={(tankControlMode) => set({ tankControlMode })}
+                onPick={(fieldCentric) => setAssist({ fieldCentric })}
                 options={[
-                  // NO SUB-LINES, and no key names. Both of these said their own label back
-                  // ("One stick each · Drive on one, turn on the other"), and a key name is a
-                  // claim that goes stale the moment somebody opens Controls — the same reason
-                  // the tutorial's hints are functions of the bindings rather than strings.
-                  { v: 'normal', t: 'One stick each' },
-                  { v: 'traditional', t: 'One side each' },
+                  { v: false, t: 'Robot-centric' },
+                  { v: true, t: 'Field-centric' },
                 ]}
               />
-            )}
-            {/* AIM ASSIST IS NOT OFFERED — it is always on, in all three games. The flag and
+              {spec.drivetrain === 'tank' && (
+                <OptRow<GameSettings['tankControlMode']>
+                  label="Tank sticks"
+                  value={settings.tankControlMode}
+                  cols="two"
+                  mini
+                  onPick={(tankControlMode) => edit({ tankControlMode })}
+                  options={[
+                    // NO SUB-LINES, and no key names. Both of these said their own label back
+                    // ("One stick each · Drive on one, turn on the other"), and a key name is a
+                    // claim that goes stale the moment somebody opens Controls — the same reason
+                    // the tutorial's hints are functions of the bindings rather than strings.
+                    { v: 'normal', t: 'One stick each' },
+                    { v: 'traditional', t: 'One side each' },
+                  ]}
+                />
+              )}
+              {/* AIM ASSIST IS NOT OFFERED — it is always on, in all three games. The flag and
                 the sims' manual-aim paths both still exist (`coerceAssists` forces the stored
                 value true), so putting the toggle back is one more row here. */}
-            <ToggleRow
-              label="Auto intake"
-              value={settings.assists.autoIntake}
-              onPick={(autoIntake) => setAssist({ autoIntake })}
-            />
-            {mod.offersAutoFire !== false && (
               <ToggleRow
-                label="Auto fire"
-                value={settings.assists.autoFire}
-                onPick={(autoFire) => setAssist({ autoFire })}
+                label="Auto intake"
+                value={settings.assists.autoIntake}
+                onPick={(autoIntake) => setAssist({ autoIntake })}
               />
-            )}
-            <label className="ds-field">
-              <span className="cap">
-                Park speed cap <span className="val">{settings.parkSpeedPct}%</span>
-              </span>
-              <input
-                className="ds-range"
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={settings.parkSpeedPct}
-                aria-valuetext={`${settings.parkSpeedPct} percent`}
-                style={rangeFill(settings.parkSpeedPct, 0, 100)}
-                onChange={(e) => set({ parkSpeedPct: Number(e.target.value) })}
-              />
-            </label>
-            {DrivingRows && (
-              <DrivingRows
-                spec={spec}
-                onChange={setSpec}
-                game={settings.game}
-                alliance={settings.alliance}
-                startIndex={settings.startIndex}
-                startPose={settings.startPose}
-              />
-            )}
-          </div>
+              {mod.offersAutoFire !== false && (
+                <ToggleRow
+                  label="Auto fire"
+                  value={settings.assists.autoFire}
+                  onPick={(autoFire) => setAssist({ autoFire })}
+                />
+              )}
+              <label className="ds-field">
+                <span className="cap">
+                  Park speed cap <span className="val">{settings.parkSpeedPct}%</span>
+                </span>
+                <input
+                  className="ds-range"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={settings.parkSpeedPct}
+                  aria-valuetext={`${settings.parkSpeedPct} percent`}
+                  style={rangeFill(settings.parkSpeedPct, 0, 100)}
+                  onChange={(e) => edit({ parkSpeedPct: Number(e.target.value) })}
+                />
+              </label>
+              {DrivingRows && (
+                <DrivingRows
+                  spec={spec}
+                  onChange={setSpec}
+                  game={settings.game}
+                  alliance={settings.alliance}
+                  startIndex={settings.startIndex}
+                  startPose={settings.startPose}
+                />
+              )}
+            </div>
+          )}
         </section>
+        <div className="garage-footer">
+          <button
+            className="ds-btn small"
+            onClick={() => jump(page === 'Models' ? 'Compare' : steps[steps.indexOf(page) - 1])}
+          >
+            ← {page === 'Models' ? 'Compare' : steps[steps.indexOf(page) - 1]}
+          </button>
+          <button
+            className="ds-btn small primary"
+            onClick={() => jump(steps[(steps.indexOf(page) + 1) % steps.length])}
+          >
+            {steps[(steps.indexOf(page) + 1) % steps.length]} →
+          </button>
+        </div>
       </div>
     </>
   );
